@@ -1,4 +1,6 @@
 import { memo } from 'react';
+import styled from 'styled-components';
+import { mobile } from '../../styles/media';
 import type { SnowboardSpecs } from '../../types';
 import {
   contactPointDistance,
@@ -69,14 +71,14 @@ export const Schematics = memo(function Schematics({ specs }: { specs: Snowboard
   const noseTipPx = CENTER_X + halfLength * scale;
 
   return (
-    <div className="schematics-wrapper">
-      <div className="schematic-card">
-        <div className="schematic-card-header">
-          <span className="schematic-card-title">Top Profile View (Symmetrical Outline)</span>
-          <span className="schematic-card-subtitle">Showing sidecut and tip shaping</span>
-        </div>
+    <Wrapper>
+      <Card>
+        <CardHeader>
+          <CardTitle>Top Profile View (Symmetrical Outline)</CardTitle>
+          <CardSubtitle>Showing sidecut and tip shaping</CardSubtitle>
+        </CardHeader>
 
-        <div className="schematic-svg-container">
+        <Drawing>
           <svg width="100%" height="100%" viewBox={`0 0 ${SVG_WIDTH} ${TOP_VIEW_HEIGHT}`}>
             <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse">
               <path d="M 15 0 L 0 0 0 15" fill="none" stroke="rgba(255, 255, 255, 0.02)" strokeWidth="1" />
@@ -106,7 +108,7 @@ export const Schematics = memo(function Schematics({ specs }: { specs: Snowboard
             <WidthMarker x={toPx(-contact)} halfWidth={getHalfWidth(-contact, specs) * scale} label={`T: ${(tailWidth * 100).toFixed(1)}`} />
 
             {/* Overall length */}
-            <g className="cad-dimension-horizontal">
+            <g>
               <line x1={tailTipPx} y1="114" x2={noseTipPx} y2="114" stroke="rgba(255, 255, 255, 0.35)" strokeWidth="1.2" />
               <line x1={tailTipPx} y1="110" x2={tailTipPx} y2="118" stroke="rgba(255, 255, 255, 0.5)" strokeWidth="1.5" />
               <line x1={noseTipPx} y1="110" x2={noseTipPx} y2="118" stroke="rgba(255, 255, 255, 0.5)" strokeWidth="1.5" />
@@ -116,16 +118,16 @@ export const Schematics = memo(function Schematics({ specs }: { specs: Snowboard
               </text>
             </g>
           </svg>
-        </div>
-      </div>
+        </Drawing>
+      </Card>
 
-      <div className="schematic-card side-view">
-        <div className="schematic-card-header">
-          <span className="schematic-card-title">Side Camber View (Vertical Profile)</span>
-          <span className="schematic-card-subtitle">Exaggerated vertical curve for readability</span>
-        </div>
+      <SideViewCard>
+        <CardHeader>
+          <CardTitle>Side Camber View (Vertical Profile)</CardTitle>
+          <CardSubtitle>Exaggerated vertical curve for readability</CardSubtitle>
+        </CardHeader>
 
-        <div className="schematic-svg-container">
+        <Drawing>
           <svg width="100%" height="100%" viewBox={`0 0 ${SVG_WIDTH} ${SIDE_VIEW_HEIGHT}`}>
             <rect width="100%" height="100%" fill="url(#grid)" rx="6" />
 
@@ -138,14 +140,14 @@ export const Schematics = memo(function Schematics({ specs }: { specs: Snowboard
 
             {/* Camber rise (or rocker dip) at the middle of the board */}
             {profileType !== 'flat' && (
-              <g className="cad-dimension">
+              <g>
                 <line x1={CENTER_X} y1={SIDE_GROUND_Y} x2={CENTER_X} y2={baseCenterY} stroke="rgba(96, 165, 250, 0.5)" strokeWidth="1.2" strokeDasharray="1,1" />
                 <circle cx={CENTER_X} cy={SIDE_GROUND_Y} r="2" fill="rgba(255, 255, 255, 0.6)" />
                 <circle cx={CENTER_X} cy={baseCenterY} r="2" fill="#60a5fa" />
               </g>
             )}
 
-            <g className="profile-label">
+            <g>
               <rect x="120" y="63" width="120" height="14" rx="4" fill="var(--bg-tertiary)" stroke="var(--border-color)" strokeWidth="1" />
               <text x={CENTER_X} y="73" fontFamily="var(--font-sans)" fontSize="8.5px" fontWeight="700" fill="var(--text-main)" textAnchor="middle">
                 {profileType.toUpperCase()}: {profileType === 'flat' ? '0.0' : (camberHeight * 1000).toFixed(1)} mm
@@ -159,9 +161,9 @@ export const Schematics = memo(function Schematics({ specs }: { specs: Snowboard
               Nose Shape: {noseShape.toUpperCase()}
             </text>
           </svg>
-        </div>
-      </div>
-    </div>
+        </Drawing>
+      </SideViewCard>
+    </Wrapper>
   );
 });
 
@@ -179,7 +181,7 @@ function WidthMarker({ x, halfWidth, label, isWaist = false }: WidthMarkerProps)
   const bottom = TOP_CENTER_Y + halfWidth;
 
   return (
-    <g className="cad-dimension">
+    <g>
       <line x1={x} y1={top} x2={x} y2={bottom} stroke={MUTED_LINE} strokeWidth="1" strokeDasharray="2,2" />
       <line x1={x - 4} y1={top} x2={x + 4} y2={top} stroke={TICK_LINE} strokeWidth="1.2" />
       <line x1={x - 4} y1={bottom} x2={x + 4} y2={bottom} stroke={TICK_LINE} strokeWidth="1.2" />
@@ -201,3 +203,68 @@ function WidthMarker({ x, halfWidth, label, isWaist = false }: WidthMarkerProps)
     </g>
   );
 }
+
+const Wrapper = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+`;
+
+const Card = styled.div`
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.02);
+  transition: all 0.2s ease;
+
+  ${mobile} {
+    padding: 10px;
+  }
+`;
+
+const SideViewCard = styled(Card)`
+  margin-top: 12px;
+`;
+
+const CardHeader = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+
+  ${mobile} {
+    margin-bottom: 6px;
+  }
+`;
+
+const CardTitle = styled.span`
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.3px;
+
+  ${mobile} {
+    font-size: 11px;
+  }
+`;
+
+const CardSubtitle = styled.span`
+  font-size: 10px;
+  color: var(--text-muted);
+
+  ${mobile} {
+    font-size: 9px;
+  }
+`;
+
+const Drawing = styled.div`
+  width: 100%;
+  aspect-ratio: auto;
+  background-color: #0b0c0e;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+`;

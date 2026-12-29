@@ -1,8 +1,11 @@
 import { startTransition, useCallback, useReducer } from 'react';
+import styled from 'styled-components';
 import { InquiryModal } from './components/inquiry/InquiryModal';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { Viewer } from './components/viewer/Viewer';
 import { appReducer, initialState } from './state/appReducer';
+import { GlobalStyle } from './styles/GlobalStyle';
+import { mobile } from './styles/media';
 import type { BoardOrientation, BoardSide, SnowboardSpecs, ViewSide } from './types';
 import type { AppAction } from './state/types';
 import { buildDesignPackage, designFileName, downloadFile } from './utils/designPackage';
@@ -76,7 +79,8 @@ export default function App() {
   };
 
   return (
-    <div className="app-container">
+    <AppLayout>
+      <GlobalStyle />
       <Viewer
         specs={specs}
         topGraphic={graphics.top.graphic}
@@ -111,6 +115,22 @@ export default function App() {
           onDownload={download}
         />
       )}
-    </div>
+    </AppLayout>
   );
 }
+
+/** Viewer on the left, sidebar on the right; stacked on phones. */
+const AppLayout = styled.div`
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background-color: var(--bg-primary);
+  overflow: hidden;
+
+  ${mobile} {
+    flex-direction: column;
+    height: 100vh;
+    height: -webkit-fill-available; /* follows iOS Safari's moving address bar */
+  }
+`;
+

@@ -1,5 +1,7 @@
 import { memo } from 'react';
 import type { ReactNode } from 'react';
+import styled, { css } from 'styled-components';
+import { mobile } from '../../styles/media';
 import type { BoardOrientation, ViewSide } from '../../types';
 
 const ORIENTATIONS: { value: BoardOrientation; title: string; icon: ReactNode }[] = [
@@ -22,35 +24,101 @@ interface ControlProps<T> {
 
 export const OrientationButtons = memo(function OrientationButtons({ value, onChange }: ControlProps<BoardOrientation>) {
   return (
-    <div className="viewer-orientation-overlay">
+    <OrientationBar>
       {ORIENTATIONS.map((option) => (
-        <button
+        <IconButton
           key={option.value}
-          className={`viewer-icon-btn ${value === option.value ? 'active' : ''}`}
+          aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           title={option.title}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             {option.icon}
           </svg>
-        </button>
+        </IconButton>
       ))}
-    </div>
+    </OrientationBar>
   );
 });
 
 export const ViewSideTabs = memo(function ViewSideTabs({ value, onChange }: ControlProps<ViewSide>) {
   return (
-    <div className="viewer-controls-overlay">
+    <ViewSideBar>
       {VIEW_SIDES.map((option) => (
-        <button
-          key={option.value}
-          className={`viewer-overlay-btn ${value === option.value ? 'active' : ''}`}
-          onClick={() => onChange(option.value)}
-        >
+        <TextButton key={option.value} aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
           {option.label}
-        </button>
+        </TextButton>
       ))}
-    </div>
+    </ViewSideBar>
   );
 });
+
+const glassBar = css`
+  display: flex;
+  gap: 8px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 30px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+`;
+
+const OrientationBar = styled.div`
+  ${glassBar}
+  padding: 6px 10px;
+
+  ${mobile} {
+    padding: 4px 8px;
+  }
+`;
+
+const ViewSideBar = styled.div`
+  ${glassBar}
+  padding: 6px 12px;
+
+  ${mobile} {
+    padding: 4px 10px;
+  }
+`;
+
+const barButton = css`
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &[aria-pressed='true'],
+  &:hover {
+    background-color: var(--accent-color);
+    color: var(--text-main);
+    box-shadow: 0 2px 10px rgba(36, 74, 115, 0.4);
+  }
+`;
+
+const IconButton = styled.button`
+  ${barButton}
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  ${mobile} {
+    padding: 4px 8px;
+  }
+`;
+
+const TextButton = styled.button`
+  ${barButton}
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  ${mobile} {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+`;

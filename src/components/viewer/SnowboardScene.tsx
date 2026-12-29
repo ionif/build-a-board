@@ -1,6 +1,8 @@
 import { Suspense, useCallback, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import styled from 'styled-components';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
+import { Spinner } from '../../styles/Spinner';
 import type { BoardOrientation, BoardSide, SnowboardSpecs, ViewSide } from '../../types';
 import type { ParsedGraphic } from '../../utils/psdParser';
 import { generateInsertHoles, generateSnowboardGeometry } from '../../utils/snowboardGeometry';
@@ -85,12 +87,12 @@ export function SnowboardScene({ specs, topGraphic, bottomGraphic, viewSide, ori
       : [{ key: 'single', side: viewSide, z: 0 }];
 
   return (
-    <div className="viewer-canvas-wrapper">
+    <CanvasWrapper>
       {isLoading && (
-        <div className="viewer-loading-overlay">
-          <div className="spinner" />
+        <LoadingOverlay>
+          <LoadingSpinner />
           <span>Assembling 3D Snowboard...</span>
-        </div>
+        </LoadingOverlay>
       )}
       <Canvas shadows camera={CAMERA} gl={GL_OPTIONS}>
         {LIGHTS}
@@ -117,6 +119,35 @@ export function SnowboardScene({ specs, topGraphic, bottomGraphic, viewSide, ori
 
         {ORBIT_CONTROLS}
       </Canvas>
-    </div>
+    </CanvasWrapper>
   );
 }
+
+const CanvasWrapper = styled.div`
+  width: 100%;
+  height: 100%;
+  position: relative;
+`;
+
+const LoadingOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  background-color: #1a1c1e;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+
+  span {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+`;
+
+const LoadingSpinner = styled(Spinner)`
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+`;

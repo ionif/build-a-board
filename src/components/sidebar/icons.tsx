@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { ReactNode } from 'react';
-import { classNames } from '../../utils/classNames';
+import { ShapeIconSvg } from './layout';
 import type { NoseShape, ProfileType, TailShape } from '../../types';
 
 /** Outline of each tip shape, drawn in a 36 x 12 box. */
@@ -13,9 +13,9 @@ const TIP_PATHS: Record<TailShape, string> = {
 
 export function TipShapeIcon({ shape }: { shape: NoseShape | TailShape }) {
   return (
-    <svg width="36" height="12" viewBox="0 0 36 12" fill="none" className="shape-icon">
+    <ShapeIconSvg width="36" height="12" viewBox="0 0 36 12" fill="none">
       <path d={TIP_PATHS[shape]} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    </ShapeIconSvg>
   );
 }
 
@@ -34,17 +34,6 @@ export function ProfileIcon({ profile }: { profile: ProfileType }) {
     </svg>
   );
 }
-
-export const ChevronIcon = memo(function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      className={classNames('group-chevron', open && 'open')}
-      width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-    </svg>
-  );
-});
 
 export const MailIcon = memo(function MailIcon() {
   return (

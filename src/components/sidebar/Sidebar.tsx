@@ -1,6 +1,9 @@
 import { memo } from 'react';
+import styled from 'styled-components';
 import type { BoardSide, NoseShape, ProfileType, SidecutType, SnowboardSpecs, TailShape } from '../../types';
 import type { AppState } from '../../state/types';
+import { PrimaryButton } from '../../styles/buttons';
+import { mobile } from '../../styles/media';
 import { SIDECUT_TYPE_HINTS, sidecutRadiusHint } from '../../utils/specHints';
 import { SPEC_FIELDS } from '../../utils/specs';
 import type { NumericSpecKey } from '../../utils/specs';
@@ -10,7 +13,6 @@ import { MailIcon, ProfileIcon, TipShapeIcon } from './icons';
 import { OptionButtons } from './OptionButtons';
 import type { Option } from './OptionButtons';
 import { SpecSlider } from './SpecSlider';
-import './Sidebar.css';
 
 const SIDECUT_TYPES: Option<SidecutType>[] = [
   { value: 'radial', label: 'Radial' },
@@ -59,13 +61,13 @@ export const Sidebar = memo(function Sidebar({
   );
 
   return (
-    <section className="controls-section">
-      <header className="controls-header">
+    <Panel aria-label="Board settings">
+      <Header>
         <h1>Build a board</h1>
         <p>Tweak physical parameters & overlay Photoshop graphic sheets</p>
-      </header>
+      </Header>
 
-      <div className="controls-content">
+      <Content>
         <CollapsibleSection title="1. Physical Dimensions">
           {slider('length')}
           {slider('waistWidth')}
@@ -73,7 +75,7 @@ export const Sidebar = memo(function Sidebar({
           {slider('tailWidth')}
           {slider('thickness')}
           <OptionButtons
-            className="spaced"
+            spaced
             name="sidecutType"
             label="Sidecut Type"
             options={SIDECUT_TYPES}
@@ -82,7 +84,7 @@ export const Sidebar = memo(function Sidebar({
             hint={SIDECUT_TYPE_HINTS[specs.sidecutType]}
           />
           <SpecSlider
-            className="spaced"
+            spaced
             field={SPEC_FIELDS.sidecutRadius}
             value={specs.sidecutRadius}
             onChange={onSpecChange}
@@ -151,14 +153,93 @@ export const Sidebar = memo(function Sidebar({
             onRemove={onRemoveGraphic}
           />
         </CollapsibleSection>
-      </div>
+      </Content>
 
-      <div className="sidebar-actions">
-        <button className="primary-btn" onClick={onOpenInquiry}>
+      <Actions>
+        <PrimaryButton onClick={onOpenInquiry}>
           <MailIcon />
           Send Inquiry to Shop
-        </button>
-      </div>
-    </section>
+        </PrimaryButton>
+      </Actions>
+    </Panel>
   );
 });
+
+const Panel = styled.section`
+  width: 420px;
+  height: 100%;
+  background-color: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  box-shadow: -5px 0 25px rgba(0, 0, 0, 0.2);
+
+  ${mobile} {
+    width: 100%;
+    height: 58vh;
+    flex: 1;
+    border-left: none;
+    -webkit-overflow-scrolling: touch;
+  }
+`;
+
+const Header = styled.header`
+  padding: 24px;
+  border-bottom: 1px solid var(--border-color);
+  background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary));
+
+  h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+  }
+
+  p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  ${mobile} {
+    padding: 16px;
+
+    h1 {
+      font-size: 18px;
+    }
+
+    p {
+      font-size: 11px;
+      margin-top: 4px;
+    }
+  }
+`;
+
+const Content = styled.div`
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  flex: 1;
+
+  ${mobile} {
+    padding: 16px;
+    gap: 20px;
+  }
+`;
+
+const Actions = styled.div`
+  padding: 24px;
+  border-top: 1px solid var(--border-color);
+  background-color: var(--bg-tertiary);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  ${mobile} {
+    padding: 16px;
+    gap: 8px;
+  }
+`;

@@ -1,11 +1,13 @@
-import type { FormEvent } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
+import styled, { css, keyframes } from 'styled-components';
+import { PrimaryButton, SecondaryButton } from '../../styles/buttons';
+import { mobile } from '../../styles/media';
+import { Spinner } from '../../styles/Spinner';
 import type { SnowboardSpecs } from '../../types';
 import type { InquiryForm } from '../../state/types';
-import { classNames } from '../../utils/classNames';
 import { validateEmailAddress } from '../../utils/emailValidator';
 import { isNameValid } from '../../utils/inquiry';
 import { Schematics } from './Schematics';
-import './InquiryModal.css';
 
 interface InquiryModalProps {
   specs: SnowboardSpecs;
@@ -64,95 +66,354 @@ export function InquiryModal({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <header className="modal-header">
-          <h2>Send Design Specification</h2>
-          <button className="close-modal-btn" onClick={onClose}>
+    <Overlay onClick={onClose}>
+      <Card role="dialog" aria-modal="true" aria-labelledby="inquiry-title" onClick={(e) => e.stopPropagation()}>
+        <Header>
+          <h2 id="inquiry-title">Send Design Specification</h2>
+          <CloseButton aria-label="Close" onClick={onClose}>
             &times;
-          </button>
-        </header>
+          </CloseButton>
+        </Header>
 
-        <div className="modal-body">
-          <div className="instructions-alert">
+        <Body>
+          <Intro>
             Submit this form to send your dimensions directly to the shop builder. You can also download your physical specs as a blueprint using the button below.
-          </div>
+          </Intro>
 
-          <div className="specs-summary-table">
+          <Summary aria-label="Specification summary">
             {summaryRows(specs, hasTopGraphic, hasBottomGraphic).map(([label, value]) => (
-              <div key={label} className="specs-summary-row">
-                <span className="specs-label">{label}</span>
-                <span className="specs-val">{value}</span>
-              </div>
+              <SummaryRow key={label}>
+                <SummaryLabel>{label}</SummaryLabel>
+                <SummaryValue>{value}</SummaryValue>
+              </SummaryRow>
             ))}
-          </div>
+          </Summary>
 
           <Schematics specs={specs} />
 
-          <form onSubmit={handleSubmit} className="contact-form" noValidate>
-            <div className="form-field">
+          <Form onSubmit={handleSubmit} noValidate>
+            <Field>
               <label htmlFor="user-name">Your Name</label>
-              <input
+              <Input
                 id="user-name"
                 type="text"
                 required
-                className={classNames('form-input', nameInvalid && 'input-error')}
+                aria-invalid={nameInvalid}
                 placeholder="Enter your name"
                 value={form.name}
                 onChange={(e) => onFieldChange('name', e.target.value)}
               />
-              {nameInvalid && <span className="field-error-text">Please enter your name.</span>}
-            </div>
+              {nameInvalid && <FieldError role="alert">Please enter your name.</FieldError>}
+            </Field>
 
-            <div className="form-field">
+            <Field>
               <label htmlFor="user-email">Email Address</label>
-              <input
+              <Input
                 id="user-email"
                 type="email"
                 required
-                className={classNames('form-input', emailInvalid && 'input-error')}
+                aria-invalid={emailInvalid}
                 placeholder="Enter your email"
                 value={form.email}
                 onChange={(e) => onFieldChange('email', e.target.value)}
               />
-              {emailInvalid && <span className="field-error-text">Please enter a valid email address.</span>}
-            </div>
+              {emailInvalid && <FieldError role="alert">Please enter a valid email address.</FieldError>}
+            </Field>
 
-            <div className="form-field">
+            <Field>
               <label htmlFor="user-msg">Message / Custom Requests</label>
-              <textarea
+              <MessageInput
+                as="textarea"
                 id="user-msg"
                 rows={3}
-                className="form-input message-input"
                 placeholder="E.g. insert pattern adjustments, carbon stringer placements, flex preferences..."
                 value={form.message}
-                onChange={(e) => onFieldChange('message', e.target.value)}
+                onChange={(e: ChangeEvent<HTMLTextAreaElement>) => onFieldChange('message', e.target.value)}
               />
-            </div>
+            </Field>
 
             {sendStatus === 'success' && (
-              <div className="form-status success">
+              <Status role="status" $tone="success">
                 🎉 Success! Your custom design specifications have been successfully sent to the snowboard shop. We will contact you soon regarding high-resolution file submission.
-              </div>
+              </Status>
             )}
 
             {sendStatus === 'error' && !nameInvalid && !emailInvalid && (
-              <div className="form-status error">
+              <Status role="alert" $tone="error">
                 ❌ Error: {sendError || 'An unexpected error occurred while sending the email.'}
-              </div>
+              </Status>
             )}
 
-            <div className="form-actions">
-              <button type="button" className="secondary-btn" onClick={onDownload}>
+            <Actions>
+              <DownloadButton type="button" onClick={onDownload}>
                 Download Specs Sheet
-              </button>
-              <button type="submit" className="primary-btn" disabled={isSending}>
-                {isSending ? <div className="spinner" /> : 'Send Specs to Shop'}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
+              </DownloadButton>
+              <SendButton type="submit" disabled={isSending}>
+                {isSending ? <Spinner /> : 'Send Specs to Shop'}
+              </SendButton>
+            </Actions>
+          </Form>
+        </Body>
+      </Card>
+    </Overlay>
   );
 }
+
+const fadeIn = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`;
+
+const slideUp = keyframes`
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+`;
+
+const Overlay = styled.div`
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: ${fadeIn} 0.3s ease;
+`;
+
+const Card = styled.div`
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  width: 520px;
+  max-width: 90%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+  animation: ${slideUp} 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+
+  ${mobile} {
+    border-radius: 12px;
+  }
+`;
+
+const Header = styled.header`
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  h2 {
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  ${mobile} {
+    padding: 14px 16px;
+
+    h2 {
+      font-size: 16px;
+    }
+  }
+`;
+
+const CloseButton = styled.button`
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 24px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-main);
+  }
+`;
+
+const Body = styled.div`
+  padding: 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  ${mobile} {
+    padding: 16px;
+    gap: 14px;
+  }
+`;
+
+const Intro = styled.div`
+  background-color: rgba(36, 74, 115, 0.08);
+  border: 1px solid rgba(36, 74, 115, 0.2);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+
+  ${mobile} {
+    padding: 10px 12px;
+    font-size: 10px;
+  }
+`;
+
+const Summary = styled.div`
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  ${mobile} {
+    padding: 12px;
+    gap: 8px;
+    border-radius: 8px;
+  }
+`;
+
+const SummaryRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(44, 47, 58, 0.4);
+  padding-bottom: 6px;
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  ${mobile} {
+    font-size: 11px;
+    padding-bottom: 4px; /* the last row keeps 0: :last-child above is more specific */
+  }
+`;
+
+const SummaryLabel = styled.span`
+  color: var(--text-muted);
+`;
+
+const SummaryValue = styled.span`
+  font-weight: bold;
+  font-family: var(--font-mono);
+`;
+
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  ${mobile} {
+    gap: 12px;
+  }
+`;
+
+const Field = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  ${mobile} {
+    label {
+      font-size: 10px;
+    }
+  }
+`;
+
+const Input = styled.input`
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: all 0.2s ease;
+
+  &:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px var(--accent-bg);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--error-color);
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.15);
+  }
+
+  ${mobile} {
+    padding: 10px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+`;
+
+const MessageInput = styled(Input)`
+  resize: vertical;
+  min-height: 80px;
+`;
+
+const FieldError = styled.span`
+  font-size: 11px;
+  color: var(--error-color);
+
+  ${mobile} {
+    font-size: 10px;
+  }
+`;
+
+const statusTones = {
+  success: css`
+    background-color: rgba(16, 185, 129, 0.15);
+    border: 1px solid var(--success-color);
+    color: var(--success-color);
+  `,
+  error: css`
+    background-color: rgba(239, 68, 68, 0.15);
+    border: 1px solid var(--error-color);
+    color: var(--error-color);
+  `,
+};
+
+const Status = styled.div<{ $tone: keyof typeof statusTones }>`
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  ${(p) => statusTones[p.$tone]}
+
+  ${mobile} {
+    padding: 10px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+`;
+
+const Actions = styled.div`
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+`;
+
+const DownloadButton = styled(SecondaryButton)`
+  flex: 1;
+`;
+
+const SendButton = styled(PrimaryButton)`
+  flex: 1.2;
+`;

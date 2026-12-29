@@ -1,9 +1,10 @@
 import { memo, useState } from 'react';
-import { classNames } from '../../utils/classNames';
+import styled from 'styled-components';
 import type { Hint as HintText } from '../../utils/specHints';
 import { formatSpec, parseSpecInput } from '../../utils/specs';
 import type { NumericSpecKey, SpecField } from '../../utils/specs';
 import { Hint } from './Hint';
+import { ControlBlock, ControlLabelRow } from './layout';
 
 interface SpecSliderProps {
   field: SpecField;
@@ -15,23 +16,23 @@ interface SpecSliderProps {
   hint?: HintText;
   /** Small print under the slider. */
   note?: string;
-  className?: string;
+  /** Adds space above, to separate it from the control before. */
+  spaced?: boolean;
 }
 
 /** A labelled range slider with an editable number box, both in the field's display unit. */
-export const SpecSlider = memo(function SpecSlider({ field, value, onChange, hint, note, className }: SpecSliderProps) {
+export const SpecSlider = memo(function SpecSlider({ field, value, onChange, hint, note, spaced }: SpecSliderProps) {
   return (
-    <div className={classNames('slider-container', className)}>
-      <div className="slider-label-row">
-        <span className="slider-label">{field.label}</span>
-        <div className="slider-value-row">
+    <ControlBlock $spaced={spaced}>
+      <ControlLabelRow>
+        <span>{field.label}</span>
+        <ValueRow>
           <NumberField field={field} value={value} onChange={onChange} />
-          <span className="slider-unit">{field.unit}</span>
-        </div>
-      </div>
-      <input
+          <Unit>{field.unit}</Unit>
+        </ValueRow>
+      </ControlLabelRow>
+      <Range
         type="range"
-        className="slider-input"
         min={field.min}
         max={field.max}
         step={field.step}
@@ -39,8 +40,8 @@ export const SpecSlider = memo(function SpecSlider({ field, value, onChange, hin
         onChange={(e) => onChange(field.key, parseFloat(e.target.value))}
       />
       {hint && <Hint hint={hint} />}
-      {note && <span className="input-helper-text">{note}</span>}
-    </div>
+      {note && <Note>{note}</Note>}
+    </ControlBlock>
   );
 });
 
@@ -55,10 +56,10 @@ function NumberField({ field, value, onChange }: Pick<SpecSliderProps, 'field' |
   const [draft, setDraft] = useState<string | null>(null);
 
   return (
-    <input
+    <NumberInput
       id={`input-${field.key}`}
       type="number"
-      className="slider-value-input"
+      aria-label={field.label}
       min={toDisplay(field, field.min)}
       max={toDisplay(field, field.max)}
       step={field.inputStep}
@@ -75,3 +76,77 @@ function NumberField({ field, value, onChange }: Pick<SpecSliderProps, 'field' |
     />
   );
 }
+
+const ValueRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+`;
+
+const NumberInput = styled.input`
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  width: 54px;
+  text-align: right;
+  outline: none;
+  transition: all 0.2s ease;
+  -moz-appearance: textfield; /* hide Firefox's spinner arrows */
+
+  &:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px var(--accent-bg);
+    background-color: var(--bg-secondary);
+  }
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+`;
+
+const Unit = styled.span`
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+`;
+
+const Range = styled.input`
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-tertiary);
+  outline: none;
+  margin: 10px 0;
+  cursor: pointer;
+
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent-color);
+    cursor: pointer;
+    transition: transform 0.1s ease;
+    box-shadow: 0 0 10px rgba(36, 74, 115, 0.5);
+  }
+
+  &::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+  }
+`;
+
+const Note = styled.span`
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+`;

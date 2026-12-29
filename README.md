@@ -2,7 +2,7 @@
 
 ![Build a Board with a graphic uploaded to the top sheet, next to the sidebar of shape and graphic controls](docs/screenshot.jpg)
 
-A browser-based 3D custom snowboard designer, built with React, Three.js (React Three Fiber) and TypeScript. Riders shape a board with sliders, drop their own artwork on it, and send the finished spec sheet to a shop by email.
+A browser-based 3D custom snowboard designer, built with React, Three.js (React Three Fiber), TypeScript and styled-components. Riders shape a board with sliders, drop their own artwork on it, and send the finished spec sheet to a shop by email.
 
 Made with [Claude](https://claude.ai), sadly.
 
@@ -72,10 +72,12 @@ src/
     designPackage.ts           .zip of the spec sheet and artwork
     inquiry.ts                 form validation and sending through Web3Forms
     psdParser.ts               PSD / image loading and orientation
-  styles/base.css              theme colours, reset, shared buttons
+  styles/                      global styles and theme colours, shared buttons, spinner, breakpoint
 ```
 
 All lengths in the specs are in meters; the sidebar converts to cm, mm or inches for display.
+
+Styles live next to the components that use them, as styled-components. Theme colours are CSS variables (set in `styles/GlobalStyle.ts`) so the SVG blueprints can use them too.
 
 ## Tests
 
