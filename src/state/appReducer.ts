@@ -1,5 +1,10 @@
+import type { SnowboardSpecs } from '../types';
 import type { AppAction, AppState, GraphicSlot } from './types';
 import { DEFAULT_SPECS, applySpecChange } from '../utils/specs';
+
+function sameSpecs(a: SnowboardSpecs, b: SnowboardSpecs): boolean {
+  return (Object.keys(a) as (keyof SnowboardSpecs)[]).every((key) => a[key] === b[key]);
+}
 
 const emptySlot: GraphicSlot = { graphic: null, file: null, loading: false, error: null };
 
@@ -21,8 +26,12 @@ function updateSlot(state: AppState, side: keyof AppState['graphics'], changes: 
 
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
-    case 'SET_SPEC':
-      return { ...state, specs: applySpecChange(state.specs, action.key, action.value) };
+    case 'SET_SPEC': {
+      const specs = applySpecChange(state.specs, action.key, action.value);
+      // Keep the old object when nothing changed (e.g. leaving a number box), so the
+      // board isn't rebuilt for nothing.
+      return sameSpecs(specs, state.specs) ? state : { ...state, specs };
+    }
 
     case 'GRAPHIC_LOADING':
       return updateSlot(state, action.side, { loading: true, error: null });

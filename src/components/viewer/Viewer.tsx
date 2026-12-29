@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { BoardOrientation, SnowboardSpecs, ViewSide } from '../../types';
 import type { ParsedGraphic } from '../../utils/psdParser';
 import { SnowboardScene } from './SnowboardScene';
@@ -15,7 +16,7 @@ interface ViewerProps {
 }
 
 /** The 3D viewport plus the floating camera and view-side controls. */
-export function Viewer({ onViewSideChange, onOrientationChange, ...sceneProps }: ViewerProps) {
+export const Viewer = memo(function Viewer({ onViewSideChange, onOrientationChange, ...sceneProps }: ViewerProps) {
   return (
     <section className="viewer-section">
       <SnowboardScene {...sceneProps} />
@@ -25,4 +26,4 @@ export function Viewer({ onViewSideChange, onOrientationChange, ...sceneProps }:
       </div>
     </section>
   );
-}
+});

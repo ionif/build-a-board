@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { BoardSide } from '../../types';
@@ -32,7 +32,7 @@ function useBufferGeometry({ positions, uvs, indices }: GeometryBufferData) {
   return geometry;
 }
 
-export function SnowboardModel({ geometry, insertHoles, topTexture, bottomTexture, side, onMount }: SnowboardModelProps) {
+export const SnowboardModel = memo(function SnowboardModel({ geometry, insertHoles, topTexture, bottomTexture, side, onMount }: SnowboardModelProps) {
   const groupRef = useRef<THREE.Group>(null);
   const topGeometry = useBufferGeometry(geometry.top);
   const bottomGeometry = useBufferGeometry(geometry.bottom);
@@ -91,4 +91,4 @@ export function SnowboardModel({ geometry, insertHoles, topTexture, bottomTextur
         ))}
     </group>
   );
-}
+});

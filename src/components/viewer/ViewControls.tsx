@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { ReactNode } from 'react';
 import type { BoardOrientation, ViewSide } from '../../types';
 
@@ -19,7 +20,7 @@ interface ControlProps<T> {
   onChange: (value: T) => void;
 }
 
-export function OrientationButtons({ value, onChange }: ControlProps<BoardOrientation>) {
+export const OrientationButtons = memo(function OrientationButtons({ value, onChange }: ControlProps<BoardOrientation>) {
   return (
     <div className="viewer-orientation-overlay">
       {ORIENTATIONS.map((option) => (
@@ -36,9 +37,9 @@ export function OrientationButtons({ value, onChange }: ControlProps<BoardOrient
       ))}
     </div>
   );
-}
+});
 
-export function ViewSideTabs({ value, onChange }: ControlProps<ViewSide>) {
+export const ViewSideTabs = memo(function ViewSideTabs({ value, onChange }: ControlProps<ViewSide>) {
   return (
     <div className="viewer-controls-overlay">
       {VIEW_SIDES.map((option) => (
@@ -52,4 +53,4 @@ export function ViewSideTabs({ value, onChange }: ControlProps<ViewSide>) {
       ))}
     </div>
   );
-}
+});

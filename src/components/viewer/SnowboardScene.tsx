@@ -14,6 +14,48 @@ const COMBINED_OFFSET = 0.25;
 /** Boards float slightly above the origin so the contact shadow sits under them. */
 const BOARD_LIFT = 0.05;
 
+// The parts of the scene that never change are built once here, so re-rendering the
+// scene (on every spec change) leaves them untouched.
+
+const CAMERA = { position: [0, 0.8, 1.8] as [number, number, number], fov: 45 };
+const GL_OPTIONS = { antialias: true, preserveDrawingBuffer: true };
+
+const LIGHTS = (
+  <>
+    <color attach="background" args={['#1a1c1e']} />
+    <ambientLight intensity={0.5} />
+    {/* Key light: casts the shadows and main highlights. */}
+    <directionalLight
+      castShadow
+      position={[2.5, 4, 3]}
+      intensity={1.2}
+      shadow-mapSize-width={2048}
+      shadow-mapSize-height={2048}
+      shadow-bias={-0.0001}
+    />
+    {/* Back light for the silhouette, and a weak fill from below. */}
+    <directionalLight position={[-2.5, 3, -2.5]} intensity={0.6} />
+    <directionalLight position={[0, -2, 2]} intensity={0.2} />
+  </>
+);
+
+const STUDIO_REFLECTIONS = (
+  <OptionalBoundary>
+    <Suspense fallback={null}>
+      <Environment preset="studio" blur={0.8} />
+    </Suspense>
+  </OptionalBoundary>
+);
+
+const GROUND_SHADOW = <ContactShadows position={[0, -0.32, 0]} opacity={0.45} scale={2.4} blur={1.8} far={1.2} />;
+
+// `enabled` is deliberately not set here: CameraRig toggles it every frame. Binding it to
+// the orientation lets drei's own update() run one frame early and snap the camera to a
+// stale target.
+const ORBIT_CONTROLS = (
+  <OrbitControls makeDefault enableDamping dampingFactor={0.05} minDistance={0.8} maxDistance={3.2} maxPolarAngle={Math.PI / 2 + 0.1} />
+);
+
 interface SnowboardSceneProps {
   specs: SnowboardSpecs;
   topGraphic: ParsedGraphic | null;
@@ -50,34 +92,12 @@ export function SnowboardScene({ specs, topGraphic, bottomGraphic, viewSide, ori
           <span>Assembling 3D Snowboard...</span>
         </div>
       )}
-      <Canvas
-        shadows
-        camera={{ position: [0, 0.8, 1.8], fov: 45 }}
-        gl={{ antialias: true, preserveDrawingBuffer: true }}
-      >
-        <color attach="background" args={['#1a1c1e']} />
-
-        <ambientLight intensity={0.5} />
-        {/* Key light: casts the shadows and main highlights. */}
-        <directionalLight
-          castShadow
-          position={[2.5, 4, 3]}
-          intensity={1.2}
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
-          shadow-bias={-0.0001}
-        />
-        {/* Back light for the silhouette, and a weak fill from below. */}
-        <directionalLight position={[-2.5, 3, -2.5]} intensity={0.6} />
-        <directionalLight position={[0, -2, 2]} intensity={0.2} />
+      <Canvas shadows camera={CAMERA} gl={GL_OPTIONS}>
+        {LIGHTS}
 
         <CameraRig orientation={orientation} />
 
-        <OptionalBoundary>
-          <Suspense fallback={null}>
-            <Environment preset="studio" blur={0.8} />
-          </Suspense>
-        </OptionalBoundary>
+        {STUDIO_REFLECTIONS}
 
         <Suspense fallback={null}>
           {boards.map(({ key, side, z }) => (
@@ -92,20 +112,10 @@ export function SnowboardScene({ specs, topGraphic, bottomGraphic, viewSide, ori
               />
             </group>
           ))}
-          <ContactShadows position={[0, -0.32, 0]} opacity={0.45} scale={2.4} blur={1.8} far={1.2} />
+          {GROUND_SHADOW}
         </Suspense>
 
-        {/* `enabled` is deliberately not set here: CameraRig toggles it every frame. Binding
-            it to the orientation prop lets drei's own update() run one frame early and snap
-            the camera to a stale target. */}
-        <OrbitControls
-          makeDefault
-          enableDamping
-          dampingFactor={0.05}
-          minDistance={0.8}
-          maxDistance={3.2}
-          maxPolarAngle={Math.PI / 2 + 0.1}
-        />
+        {ORBIT_CONTROLS}
       </Canvas>
     </div>
   );

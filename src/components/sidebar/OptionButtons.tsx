@@ -1,5 +1,8 @@
+import { memo } from 'react';
 import type { ReactNode } from 'react';
 import { classNames } from '../../utils/classNames';
+import type { Hint as HintText } from '../../utils/specHints';
+import { Hint } from './Hint';
 
 export interface Option<T extends string> {
   value: T;
@@ -7,29 +10,31 @@ export interface Option<T extends string> {
   icon?: ReactNode;
 }
 
-interface OptionButtonsProps<T extends string> {
+interface OptionButtonsProps<K extends string, T extends string> {
+  /** Passed back to `onChange`, so one stable handler can serve every row. */
+  name: K;
   label: string;
   options: Option<T>[];
   value: T;
-  onChange: (value: T) => void;
+  onChange: (name: K, value: T) => void;
   /** 'shape' stacks the label over a small outline; 'profile' does the same with a tighter layout. */
   variant?: 'text' | 'shape' | 'profile';
-  /** Extra class for the outer container. */
+  /** Explainer shown under the buttons. */
+  hint?: HintText;
   className?: string;
-  /** Extra content under the buttons, such as a hint. */
-  children?: ReactNode;
 }
 
 /** A labelled row of mutually exclusive buttons. */
-export function OptionButtons<T extends string>({
+function OptionButtonsRow<K extends string, T extends string>({
+  name,
   label,
   options,
   value,
   onChange,
   variant = 'text',
+  hint,
   className,
-  children,
-}: OptionButtonsProps<T>) {
+}: OptionButtonsProps<K, T>) {
   return (
     <div className={classNames('slider-container', className)}>
       <span className="slider-label-row option-label">{label}</span>
@@ -38,7 +43,7 @@ export function OptionButtons<T extends string>({
           <button
             key={option.value}
             className={classNames('toggle-btn', variant === 'profile' && 'profile-btn', value === option.value && 'active')}
-            onClick={() => onChange(option.value)}
+            onClick={() => onChange(name, option.value)}
           >
             {variant === 'shape' ? (
               <div className="shape-btn-content">
@@ -56,7 +61,10 @@ export function OptionButtons<T extends string>({
           </button>
         ))}
       </div>
-      {children}
+      {hint && <Hint hint={hint} />}
     </div>
   );
 }
+
+// memo() drops the generic parameters, so restore them with a cast.
+export const OptionButtons = memo(OptionButtonsRow) as typeof OptionButtonsRow;

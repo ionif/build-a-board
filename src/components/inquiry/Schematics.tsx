@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { SnowboardSpecs } from '../../types';
 import {
   contactPointDistance,
@@ -35,8 +36,8 @@ function sweep(fromX: number, toPoint: (x: number) => [number, number]): string[
 
 const closedPath = (...runs: string[][]) => `M ${runs.map((run) => run.join(' L ')).join(' L ')} Z`;
 
-/** Live top and side blueprints of the board, shown in the inquiry form. */
-export function Schematics({ specs }: { specs: SnowboardSpecs }) {
+/** Live top and side blueprints of the board, shown in the inquiry form. Redrawn only when the specs change. */
+export const Schematics = memo(function Schematics({ specs }: { specs: SnowboardSpecs }) {
   const { length, waistWidth, noseWidth, tailWidth, profileType, camberHeight, thickness, noseShape } = specs;
   const halfLength = length / 2;
   const scale = (SVG_WIDTH - 2 * PADDING_X) / length;
@@ -162,7 +163,7 @@ export function Schematics({ specs }: { specs: SnowboardSpecs }) {
       </div>
     </div>
   );
-}
+});
 
 interface WidthMarkerProps {
   x: number;

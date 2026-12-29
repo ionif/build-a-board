@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { BoardSide, NoseShape, ProfileType, SidecutType, SnowboardSpecs, TailShape } from '../../types';
 import type { AppState } from '../../state/types';
 import { SIDECUT_TYPE_HINTS, sidecutRadiusHint } from '../../utils/specHints';
@@ -5,7 +6,6 @@ import { SPEC_FIELDS } from '../../utils/specs';
 import type { NumericSpecKey } from '../../utils/specs';
 import { CollapsibleSection } from './CollapsibleSection';
 import { GraphicUploadCard } from './GraphicUploadCard';
-import { Hint } from './Hint';
 import { MailIcon, ProfileIcon, TipShapeIcon } from './icons';
 import { OptionButtons } from './OptionButtons';
 import type { Option } from './OptionButtons';
@@ -44,9 +44,18 @@ interface SidebarProps {
   onOpenInquiry: () => void;
 }
 
-export function Sidebar({ specs, graphics, onSpecChange, onUpload, onRemoveGraphic, onOpenInquiry }: SidebarProps) {
+export const Sidebar = memo(function Sidebar({
+  specs,
+  graphics,
+  onSpecChange,
+  onUpload,
+  onRemoveGraphic,
+  onOpenInquiry,
+}: SidebarProps) {
+  // Every control gets the same stable `onSpecChange`, so each one re-renders only
+  // when its own value changes.
   const slider = (key: NumericSpecKey) => (
-    <SpecSlider key={key} field={SPEC_FIELDS[key]} value={specs[key]} onChange={(value) => onSpecChange(key, value)} />
+    <SpecSlider key={key} field={SPEC_FIELDS[key]} value={specs[key]} onChange={onSpecChange} />
   );
 
   return (
@@ -65,47 +74,49 @@ export function Sidebar({ specs, graphics, onSpecChange, onUpload, onRemoveGraph
           {slider('thickness')}
           <OptionButtons
             className="spaced"
+            name="sidecutType"
             label="Sidecut Type"
             options={SIDECUT_TYPES}
             value={specs.sidecutType}
-            onChange={(value) => onSpecChange('sidecutType', value)}
-          >
-            <Hint hint={SIDECUT_TYPE_HINTS[specs.sidecutType]} />
-          </OptionButtons>
+            onChange={onSpecChange}
+            hint={SIDECUT_TYPE_HINTS[specs.sidecutType]}
+          />
           <SpecSlider
             className="spaced"
             field={SPEC_FIELDS.sidecutRadius}
             value={specs.sidecutRadius}
-            onChange={(value) => onSpecChange('sidecutRadius', value)}
-          >
-            <Hint hint={sidecutRadiusHint(specs.sidecutRadius)} />
-          </SpecSlider>
+            onChange={onSpecChange}
+            hint={sidecutRadiusHint(specs.sidecutRadius)}
+          />
         </CollapsibleSection>
 
         <CollapsibleSection title="2. Tail & Nose Shape">
           <OptionButtons
+            name="noseShape"
             label="Nose Profile Shape"
             variant="shape"
             options={NOSE_SHAPES}
             value={specs.noseShape}
-            onChange={(value) => onSpecChange('noseShape', value)}
+            onChange={onSpecChange}
           />
           <OptionButtons
+            name="tailShape"
             label="Tail Profile Shape"
             variant="shape"
             options={TAIL_SHAPES}
             value={specs.tailShape}
-            onChange={(value) => onSpecChange('tailShape', value)}
+            onChange={onSpecChange}
           />
         </CollapsibleSection>
 
         <CollapsibleSection title="3. Camber & Rocker">
           <OptionButtons
+            name="profileType"
             label="Profile Type"
             variant="profile"
             options={PROFILES}
             value={specs.profileType}
-            onChange={(value) => onSpecChange('profileType', value)}
+            onChange={onSpecChange}
           />
           {specs.profileType !== 'flat' && slider('camberHeight')}
         </CollapsibleSection>
@@ -115,12 +126,9 @@ export function Sidebar({ specs, graphics, onSpecChange, onUpload, onRemoveGraph
           <SpecSlider
             field={SPEC_FIELDS.stanceOffset}
             value={specs.stanceOffset}
-            onChange={(value) => onSpecChange('stanceOffset', value)}
-          >
-            <span className="input-helper-text">
-              * Negative values indicate setback stance (closer to tail) for powder riding.
-            </span>
-          </SpecSlider>
+            onChange={onSpecChange}
+            note="* Negative values indicate setback stance (closer to tail) for powder riding."
+          />
         </CollapsibleSection>
 
         <CollapsibleSection title="5. Design Graphic Art sheets">
@@ -128,17 +136,19 @@ export function Sidebar({ specs, graphics, onSpecChange, onUpload, onRemoveGraph
             title="Top Sheet Graphic"
             uploadedLabel="Uploaded Sheet"
             thumbnailAlt="Top sheet preview"
+            side="top"
             slot={graphics.top}
-            onUpload={(file) => onUpload('top', file)}
-            onRemove={() => onRemoveGraphic('top')}
+            onUpload={onUpload}
+            onRemove={onRemoveGraphic}
           />
           <GraphicUploadCard
             title="Base Sheet Graphic"
             uploadedLabel="Uploaded Base"
             thumbnailAlt="Base preview"
+            side="bottom"
             slot={graphics.bottom}
-            onUpload={(file) => onUpload('bottom', file)}
-            onRemove={() => onRemoveGraphic('bottom')}
+            onUpload={onUpload}
+            onRemove={onRemoveGraphic}
           />
         </CollapsibleSection>
       </div>
@@ -151,4 +161,4 @@ export function Sidebar({ specs, graphics, onSpecChange, onUpload, onRemoveGraph
       </div>
     </section>
   );
-}
+});

@@ -1,22 +1,25 @@
-import { useState } from 'react';
-import type { ReactNode } from 'react';
-import { formatSpec, parseSpecInput } from '../../utils/specs';
-import type { SpecField } from '../../utils/specs';
+import { memo, useState } from 'react';
 import { classNames } from '../../utils/classNames';
+import type { Hint as HintText } from '../../utils/specHints';
+import { formatSpec, parseSpecInput } from '../../utils/specs';
+import type { NumericSpecKey, SpecField } from '../../utils/specs';
+import { Hint } from './Hint';
 
 interface SpecSliderProps {
   field: SpecField;
   /** Current value in meters. */
   value: number;
-  onChange: (meters: number) => void;
-  /** Extra class for the outer container. */
+  /** Called with the field's key, so one stable handler can serve every slider. */
+  onChange: (key: NumericSpecKey, meters: number) => void;
+  /** Explainer shown under the slider. */
+  hint?: HintText;
+  /** Small print under the slider. */
+  note?: string;
   className?: string;
-  /** Extra content under the slider, such as a hint. */
-  children?: ReactNode;
 }
 
 /** A labelled range slider with an editable number box, both in the field's display unit. */
-export function SpecSlider({ field, value, onChange, className, children }: SpecSliderProps) {
+export const SpecSlider = memo(function SpecSlider({ field, value, onChange, hint, note, className }: SpecSliderProps) {
   return (
     <div className={classNames('slider-container', className)}>
       <div className="slider-label-row">
@@ -33,12 +36,13 @@ export function SpecSlider({ field, value, onChange, className, children }: Spec
         max={field.max}
         step={field.step}
         value={value}
-        onChange={(e) => onChange(parseFloat(e.target.value))}
+        onChange={(e) => onChange(field.key, parseFloat(e.target.value))}
       />
-      {children}
+      {hint && <Hint hint={hint} />}
+      {note && <span className="input-helper-text">{note}</span>}
     </div>
   );
-}
+});
 
 const toDisplay = (field: SpecField, meters: number) => Number(formatSpec(field, meters));
 
@@ -62,10 +66,10 @@ function NumberField({ field, value, onChange }: Pick<SpecSliderProps, 'field' |
       onChange={(e) => {
         setDraft(e.target.value);
         const typed = parseFloat(e.target.value);
-        if (!isNaN(typed)) onChange(typed / field.scale);
+        if (!isNaN(typed)) onChange(field.key, typed / field.scale);
       }}
       onBlur={(e) => {
-        onChange(parseSpecInput(field, e.target.value));
+        onChange(field.key, parseSpecInput(field, e.target.value));
         setDraft(null);
       }}
     />

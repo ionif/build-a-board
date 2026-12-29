@@ -35,6 +35,13 @@ describe('sidecut coupling', () => {
   });
 });
 
+describe('unchanged specs', () => {
+  it('returns the same state when a spec is set to its current value', () => {
+    const next = appReducer(initialState, { type: 'SET_SPEC', key: 'thickness', value: initialState.specs.thickness });
+    expect(next).toBe(initialState);
+  });
+});
+
 describe('graphics', () => {
   it('tracks loading, success and removal per side', () => {
     const graphic = { element: {} as HTMLCanvasElement, width: 4000, height: 800, aspectRatio: 5, url: 'blob:x' };

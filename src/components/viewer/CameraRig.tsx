@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import type { ComponentRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
@@ -31,7 +31,7 @@ const ORBIT_TARGET = new THREE.Vector3(0, 0.05, 0);
  * Flat views are locked; the 3D view hands control back to OrbitControls once the
  * camera has settled. Mounted once per scene, however many boards are shown.
  */
-export function CameraRig({ orientation }: { orientation: BoardOrientation }) {
+export const CameraRig = memo(function CameraRig({ orientation }: { orientation: BoardOrientation }) {
   const isTransitioning = useRef(false);
 
   // Scratch objects, reused every frame.
@@ -90,4 +90,4 @@ export function CameraRig({ orientation }: { orientation: BoardOrientation }) {
   });
 
   return null;
-}
+});

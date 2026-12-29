@@ -1,3 +1,5 @@
+import { memo } from 'react';
+import type { BoardSide } from '../../types';
 import type { GraphicSlot } from '../../state/types';
 import { classNames } from '../../utils/classNames';
 import { validateSnowboardAspect } from '../../utils/psdParser';
@@ -7,12 +9,21 @@ interface GraphicUploadCardProps {
   /** Shown next to the thumbnail once a file is loaded. */
   uploadedLabel: string;
   thumbnailAlt: string;
+  side: BoardSide;
   slot: GraphicSlot;
-  onUpload: (file: File) => void;
-  onRemove: () => void;
+  onUpload: (side: BoardSide, file: File) => void;
+  onRemove: (side: BoardSide) => void;
 }
 
-export function GraphicUploadCard({ title, uploadedLabel, thumbnailAlt, slot, onUpload, onRemove }: GraphicUploadCardProps) {
+export const GraphicUploadCard = memo(function GraphicUploadCard({
+  title,
+  uploadedLabel,
+  thumbnailAlt,
+  side,
+  slot,
+  onUpload,
+  onRemove,
+}: GraphicUploadCardProps) {
   const { graphic, loading, error } = slot;
   const aspect = graphic && validateSnowboardAspect(graphic);
 
@@ -21,7 +32,7 @@ export function GraphicUploadCard({ title, uploadedLabel, thumbnailAlt, slot, on
       <div className="upload-card-header">
         <span className="upload-card-title">{title}</span>
         {graphic && (
-          <button className="remove-btn" onClick={onRemove}>
+          <button className="remove-btn" onClick={() => onRemove(side)}>
             Remove
           </button>
         )}
@@ -40,7 +51,7 @@ export function GraphicUploadCard({ title, uploadedLabel, thumbnailAlt, slot, on
               const file = e.target.files?.[0];
               // Clear the input so picking the same file again still fires a change.
               e.target.value = '';
-              if (file) onUpload(file);
+              if (file) onUpload(side, file);
             }}
           />
         </div>
@@ -63,4 +74,4 @@ export function GraphicUploadCard({ title, uploadedLabel, thumbnailAlt, slot, on
       {error && <div className="validation-message warning upload-error">{error}</div>}
     </div>
   );
-}
+});

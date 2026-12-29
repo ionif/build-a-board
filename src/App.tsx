@@ -1,9 +1,9 @@
-import { useReducer, useTransition } from 'react';
+import { startTransition, useCallback, useReducer } from 'react';
 import { InquiryModal } from './components/inquiry/InquiryModal';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { Viewer } from './components/viewer/Viewer';
 import { appReducer, initialState } from './state/appReducer';
-import type { BoardSide, SnowboardSpecs } from './types';
+import type { BoardOrientation, BoardSide, SnowboardSpecs, ViewSide } from './types';
 import type { AppAction } from './state/types';
 import { buildDesignPackage, designFileName, downloadFile } from './utils/designPackage';
 import { sendInquiry, validateInquiry } from './utils/inquiry';
@@ -15,15 +15,16 @@ const errorMessage = (err: unknown, fallback: string) => (err instanceof Error &
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, initialState);
   const { specs, graphics, inquiry } = state;
-  // Spec changes rebuild the 3D model; a transition keeps sliders responsive meanwhile.
-  const [, startTransition] = useTransition();
+  // Handlers passed to the memoised Viewer and Sidebar are stable (they only use
+  // `dispatch`), so those components re-render only when their data changes.
 
-  const setSpec = <K extends keyof SnowboardSpecs>(key: K, value: SnowboardSpecs[K]) => {
+  const setSpec = useCallback(<K extends keyof SnowboardSpecs>(key: K, value: SnowboardSpecs[K]) => {
+    // Spec changes rebuild the 3D model; a transition keeps the sliders responsive meanwhile.
     // TypeScript can't match a generic key to its member of the action union, hence the cast.
     startTransition(() => dispatch({ type: 'SET_SPEC', key, value } as AppAction));
-  };
+  }, []);
 
-  const uploadGraphic = async (side: BoardSide, file: File) => {
+  const uploadGraphic = useCallback(async (side: BoardSide, file: File) => {
     dispatch({ type: 'GRAPHIC_LOADING', side });
     try {
       const graphic = await processGraphicUpload(file);
@@ -32,7 +33,15 @@ export default function App() {
       console.error(err);
       dispatch({ type: 'GRAPHIC_FAILED', side, error: errorMessage(err, 'Failed to parse image file.') });
     }
-  };
+  }, []);
+
+  const removeGraphic = useCallback((side: BoardSide) => dispatch({ type: 'GRAPHIC_REMOVED', side }), []);
+  const openInquiry = useCallback(() => dispatch({ type: 'SET_INQUIRY_OPEN', open: true }), []);
+  const setViewSide = useCallback((viewSide: ViewSide) => dispatch({ type: 'SET_VIEW_SIDE', viewSide }), []);
+  const setOrientation = useCallback(
+    (orientation: BoardOrientation) => dispatch({ type: 'SET_ORIENTATION', orientation }),
+    [],
+  );
 
   const artwork = { topGraphicFile: graphics.top.file, bottomGraphicFile: graphics.bottom.file };
 
@@ -74,8 +83,8 @@ export default function App() {
         bottomGraphic={graphics.bottom.graphic}
         viewSide={state.viewSide}
         orientation={state.orientation}
-        onViewSideChange={(viewSide) => dispatch({ type: 'SET_VIEW_SIDE', viewSide })}
-        onOrientationChange={(orientation) => dispatch({ type: 'SET_ORIENTATION', orientation })}
+        onViewSideChange={setViewSide}
+        onOrientationChange={setOrientation}
       />
 
       <Sidebar
@@ -83,8 +92,8 @@ export default function App() {
         graphics={graphics}
         onSpecChange={setSpec}
         onUpload={uploadGraphic}
-        onRemoveGraphic={(side) => dispatch({ type: 'GRAPHIC_REMOVED', side })}
-        onOpenInquiry={() => dispatch({ type: 'SET_INQUIRY_OPEN', open: true })}
+        onRemoveGraphic={removeGraphic}
+        onOpenInquiry={openInquiry}
       />
 
       {state.isInquiryOpen && (
