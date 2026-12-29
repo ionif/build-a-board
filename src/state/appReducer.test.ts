@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appReducer, initialState } from './appReducer';
-import type { AppAction } from '../types/appTypes';
+import type { AppAction } from './types';
 
 const apply = (...actions: AppAction[]) => actions.reduce(appReducer, initialState);
 
@@ -39,14 +39,33 @@ describe('graphics', () => {
   it('tracks loading, success and removal per side', () => {
     const graphic = { element: {} as HTMLCanvasElement, width: 4000, height: 800, aspectRatio: 5, url: 'blob:x' };
     const file = new File(['x'], 'art.png');
-    let state = appReducer(initialState, { type: 'START_GRAPHIC_UPLOAD', target: 'top' });
-    expect(state.loadingTop).toBe(true);
-    state = appReducer(state, { type: 'SET_GRAPHIC_SUCCESS', target: 'top', graphic, file });
-    expect(state.loadingTop).toBe(false);
-    expect(state.topGraphic).toBe(graphic);
-    expect(state.bottomGraphic).toBeNull();
-    state = appReducer(state, { type: 'REMOVE_GRAPHIC', target: 'top' });
-    expect(state.topGraphic).toBeNull();
-    expect(state.topGraphicFile).toBeNull();
+    let state = appReducer(initialState, { type: 'GRAPHIC_LOADING', side: 'top' });
+    expect(state.graphics.top.loading).toBe(true);
+    state = appReducer(state, { type: 'GRAPHIC_LOADED', side: 'top', graphic, file });
+    expect(state.graphics.top.loading).toBe(false);
+    expect(state.graphics.top.graphic).toBe(graphic);
+    expect(state.graphics.bottom.graphic).toBeNull();
+    state = appReducer(state, { type: 'GRAPHIC_REMOVED', side: 'top' });
+    expect(state.graphics.top.graphic).toBeNull();
+    expect(state.graphics.top.file).toBeNull();
+  });
+
+  it('keeps an upload error until the next attempt', () => {
+    let state = appReducer(initialState, { type: 'GRAPHIC_FAILED', side: 'bottom', error: 'Bad file' });
+    expect(state.graphics.bottom.error).toBe('Bad file');
+    state = appReducer(state, { type: 'GRAPHIC_LOADING', side: 'bottom' });
+    expect(state.graphics.bottom.error).toBeNull();
+  });
+});
+
+describe('inquiry', () => {
+  it('clears the form after a successful send', () => {
+    let state = appReducer(initialState, { type: 'SET_INQUIRY_FIELD', field: 'name', value: 'Sam' });
+    state = appReducer(state, { type: 'SEND_STARTED' });
+    expect(state.isSending).toBe(true);
+    state = appReducer(state, { type: 'SEND_SUCCEEDED' });
+    expect(state.isSending).toBe(false);
+    expect(state.sendStatus).toBe('success');
+    expect(state.inquiry.name).toBe('');
   });
 });

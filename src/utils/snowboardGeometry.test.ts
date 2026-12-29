@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateInsertHoles, generateSnowboardGeometry, getHalfWidth, getProfileHeight } from './snowboardGeometry';
-import type { SnowboardSpecs } from './snowboardGeometry';
+import type { SnowboardSpecs } from '../types';
 
 const base: SnowboardSpecs = {
   length: 1.55,

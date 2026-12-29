@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { generateTextData, generateTextSpecs } from './specFormatter';
-import type { SnowboardSpecs } from './snowboardGeometry';
+import type { SnowboardSpecs } from '../types';
 
 const specs: SnowboardSpecs = {
   length: 1.58,

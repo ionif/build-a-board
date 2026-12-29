@@ -1,18 +1,28 @@
-export interface SnowboardSpecs {
-  length: number; // in meters (e.g. 1.55)
-  waistWidth: number; // in meters (e.g. 0.25)
-  noseWidth: number; // in meters (e.g. 0.30)
-  tailWidth: number; // in meters (e.g. 0.30)
-  profileType: 'camber' | 'rocker' | 'flat';
-  camberHeight: number; // in meters (e.g. 0.008)
-  noseShape: 'rounded' | 'blunt' | 'pintail';
-  tailShape: 'rounded' | 'blunt' | 'pintail' | 'swallowtail';
-  thickness: number; // in meters (e.g. 0.006)
-  stanceWidth: number; // in meters (e.g. 0.54)
-  stanceOffset: number; // in meters (e.g. 0.0)
-  sidecutType: 'radial' | 'progressive' | 'linear';
-  sidecutRadius: number; // in meters (e.g. 7.88)
-}
+/**
+ * Procedural snowboard geometry.
+ *
+ * Coordinates: x runs along the board (nose is +x, tail is -x), y is up, z is across.
+ * The board is centered on x = 0. Everything is in meters.
+ */
+import type { SidecutType, SnowboardSpecs, TipShape } from '../types';
+
+/** Share of each half of the board covered by the sidecut; the rest is nose or tail. */
+const SIDECUT_SHARE = 0.81;
+/** How high the very ends of the nose and tail rise off the ground. */
+const TIP_KICK_HEIGHT = 0.055;
+/** Where the swallowtail notch begins, as a fraction of the way from contact point to tail end. */
+const NOTCH_START = 0.4;
+/** Sidecut radius reported for an edge that is effectively straight. */
+const STRAIGHT_EDGE_RADIUS = 50;
+/** Insert pattern: 6 rows x 2 columns per binding, offsets from the pack center. */
+const INSERT_ROWS = [-0.1, -0.06, -0.02, 0.02, 0.06, 0.1];
+const INSERT_COLUMNS = [-0.02, 0.02];
+/** Inserts sit just above the top sheet so they don't z-fight with it. */
+const INSERT_LIFT = 0.0003;
+
+const LENGTH_SEGMENTS = 120;
+const WIDTH_SEGMENTS = 16;
+const NOTCH_OUTLINE_STEPS = 20;
 
 export interface GeometryBufferData {
   positions: Float32Array;
@@ -33,455 +43,299 @@ export interface InsertHole {
   id: string;
 }
 
-// Helper to calculate the shape factor at the tips
-function getTipFactor(t: number, shape: 'rounded' | 'blunt' | 'pintail' | 'swallowtail'): number {
-  const nt = Math.max(0, Math.min(1, t));
-  if (shape === 'rounded') {
-    // Perfect circular/elliptical profile curve
-    return Math.sqrt(Math.max(0, 1 - nt * nt));
-  } else if (shape === 'blunt') {
-    // Corrected Blunt: Symmetrical square (flat end) with rounded shoulders (ends at 55% width)
-    return Math.max(0.55, 1.0 - 0.45 * Math.pow(nt, 4.0));
-  } else if (shape === 'swallowtail') {
-    // Swallowtail outer taper: stays wide for double points
-    return Math.max(0.70, 1.0 - 0.30 * nt * nt);
-  } else {
-    // Pintail: Pointed tail curve (old blunt behavior: flat shoulders but tapering to a point)
-    return Math.max(0, 1.0 - Math.pow(nt, 3.2));
-  }
+// ---------------------------------------------------------------------------
+// Sidecut relationships (shared with the spec editor)
+// ---------------------------------------------------------------------------
+
+/** Distance from the board center to each contact point, where the sidecut meets the tip. */
+export function contactPointDistance(length: number): number {
+  return (length / 2) * SIDECUT_SHARE;
 }
 
-// Calculate the half width of the board at any position X along its length
-export function getHalfWidth(
-  x: number,
-  specs: SnowboardSpecs
-): number {
-  const { length, waistWidth, noseWidth, tailWidth, noseShape, tailShape, stanceOffset, sidecutType } = specs;
-  const halfLen = length / 2;
-  const tipStart = halfLen * 0.81; // 81% of the length is effective sidecut
-
-  // Shifted reference coordinates
-  const localX = x - stanceOffset;
-  const tipStart_front = tipStart + stanceOffset;
-  const tipStart_back = -tipStart + stanceOffset;
-
-  if (x > tipStart_front) {
-    // Nose section
-    const t = (x - tipStart_front) / (halfLen - tipStart_front);
-    const baseHalfWidthAtTipStart = getBaseHalfWidth(tipStart, length, waistWidth, noseWidth, tailWidth, sidecutType);
-    return baseHalfWidthAtTipStart * getTipFactor(t, noseShape);
-  } else if (x < tipStart_back) {
-    // Tail section
-    const t = (tipStart_back - x) / (tipStart_back - (-halfLen));
-    const baseHalfWidthAtTipStart = getBaseHalfWidth(-tipStart, length, waistWidth, noseWidth, tailWidth, sidecutType);
-    return baseHalfWidthAtTipStart * getTipFactor(t, tailShape);
-  } else {
-    // Sidecut section centered at stanceOffset
-    return getBaseHalfWidth(localX, length, waistWidth, noseWidth, tailWidth, sidecutType);
-  }
+/** Sidecut radius implied by the waist and tip widths (circle through the edge at waist and contact point). */
+export function sidecutRadiusFromWidths(length: number, waistWidth: number, tipWidth: number): number {
+  const contact = contactPointDistance(length);
+  const depth = tipWidth - waistWidth;
+  return depth > 0.001 ? (contact * contact) / depth : STRAIGHT_EDGE_RADIUS;
 }
 
-// Base sidecut profile width (interpolation based on sidecutType between waist and tips)
-function getBaseHalfWidth(
-  x: number,
-  length: number,
-  waistWidth: number,
-  noseWidth: number,
-  tailWidth: number,
-  sidecutType: 'radial' | 'progressive' | 'linear' = 'radial'
-): number {
-  const halfLen = length / 2;
-  const waistHalf = waistWidth / 2;
-  
-  if (x >= 0) {
-    // Nose side sidecut
-    const t = x / halfLen;
-    const noseHalf = noseWidth / 2;
-    if (sidecutType === 'linear') {
-      return waistHalf + (noseHalf - waistHalf) * t;
-    } else if (sidecutType === 'progressive') {
-      return waistHalf + (noseHalf - waistHalf) * t * t * t;
-    } else {
-      // Radial sidecut (quadratic curve starting flat at center and widening to nose)
-      return waistHalf + (noseHalf - waistHalf) * t * t;
-    }
-  } else {
-    // Tail side sidecut
-    const t = -x / halfLen;
-    const tailHalf = tailWidth / 2;
-    if (sidecutType === 'linear') {
-      return waistHalf + (tailHalf - waistHalf) * t;
-    } else if (sidecutType === 'progressive') {
-      return waistHalf + (tailHalf - waistHalf) * t * t * t;
-    } else {
-      // Radial sidecut (quadratic curve starting flat at center and widening to tail)
-      return waistHalf + (tailHalf - waistHalf) * t * t;
-    }
-  }
+/** Tip width implied by a sidecut radius, the inverse of `sidecutRadiusFromWidths`. */
+export function tipWidthFromSidecutRadius(length: number, waistWidth: number, radius: number): number {
+  const contact = contactPointDistance(length);
+  return (waistWidth / 2 + (contact * contact) / (2 * radius)) * 2;
 }
 
-// Calculate profile height (y) at position X
-export function getProfileHeight(x: number, specs: SnowboardSpecs): number {
-  const { length, profileType, camberHeight, stanceOffset } = specs;
-  const halfLen = length / 2;
-  const tipStart = halfLen * 0.81;
-  const kickHeight = 0.055; // 5.5cm tip kick height
+// ---------------------------------------------------------------------------
+// Outline and profile
+// ---------------------------------------------------------------------------
 
-  // Shifted reference coordinates
-  const localX = x - stanceOffset;
-  const tipStart_front = tipStart + stanceOffset;
-  const tipStart_back = -tipStart + stanceOffset;
-
-  let y: number;
-
-  if (x >= tipStart_back && x <= tipStart_front) {
-    if (profileType === 'camber') {
-      // Raised center, drops to 0 at contact points
-      y = camberHeight * Math.cos((Math.PI * localX) / (2 * tipStart));
-    } else if (profileType === 'rocker') {
-      // Early rise, lowest in center
-      const t = Math.abs(localX) / tipStart;
-      y = camberHeight * (t * t - 1); // Negative offset curve
-    } else {
-      // Flat
-      y = 0;
-    }
-  } else {
-    // Tip / Tail kick curve starting at contact point
-    // Under all profile types (camber, rocker, flat), the inner curve successfully 
-    // transitions to exactly 0 height at the contact points (x = tipStart_front or tipStart_back).
-    // Therefore, the outer kick curve always starts at 0 and rises quadratically
-    // to the kickHeight (0.055m) at the tips, maintaining flawless mathematical continuity.
-    if (x > tipStart_front) {
-      const t = (x - tipStart_front) / (halfLen - tipStart_front);
-      y = kickHeight * t * t;
-    } else {
-      const t = (tipStart_back - x) / (tipStart_back - (-halfLen));
-      y = kickHeight * t * t;
-    }
-  }
-
-  return y;
-}
-
-// Generate the 3D coordinates for all 24 insert holes (2 packs * 2x6 pattern).
-// Depends only on specs, so callers rendering multiple boards for the same specs
-// (e.g. combined top/bottom view) should compute this once and share the result.
-export function generateInsertHoles(specs: SnowboardSpecs): InsertHole[] {
-  const { stanceWidth, stanceOffset, thickness } = specs;
-  const frontCenter = stanceOffset + stanceWidth / 2;
-  const backCenter = stanceOffset - stanceWidth / 2;
-
-  const rowOffsets = [-0.10, -0.06, -0.02, 0.02, 0.06, 0.10];
-  const colOffsets = [-0.02, 0.02];
-
-  const holes: InsertHole[] = [];
-
-  // Front pack (12 holes) and Back pack (12 holes)
-  [frontCenter, backCenter].forEach((packCenter, packIdx) => {
-    rowOffsets.forEach((rowOffset) => {
-      colOffsets.forEach((colOffset) => {
-        const x = packCenter + rowOffset;
-        const z = colOffset;
-        const yProfile = getProfileHeight(x, specs);
-        const y = yProfile + thickness / 2 + 0.0003;
-
-        holes.push({
-          x,
-          y,
-          z,
-          id: `insert-${packIdx === 0 ? 'front' : 'back'}-${rowOffset}-${colOffset}`,
-        });
-      });
-    });
-  });
-
-  return holes;
-}
-
-// Helper function to create a swallowtail V-notch cut-out by adjusting vertex Z positions
-function adjustZForNotch(x: number, z: number, v: number, specs: SnowboardSpecs, Nz: number): number {
-  const halfLen = specs.length / 2;
-  const tipStart = halfLen * 0.81;
-
-  // Tail Swallowtail
-  if (x < specs.stanceOffset && specs.tailShape === 'swallowtail') {
-    const tipStart_back = -tipStart + specs.stanceOffset;
-    if (x < tipStart_back) {
-      const t = (tipStart_back - x) / (tipStart_back - (-halfLen));
-      if (t > 0.4) {
-        const t_notch = (t - 0.4) / 0.6;
-        const halfWidth = getHalfWidth(x, specs);
-        const notchHalfWidth = halfWidth * 1.0 * t_notch;
-        
-        // Redistribute vertices smoothly to prevent overlapping triangles and texture squashing
-        const sign = v >= 0 ? 1 : -1;
-        // |v| runs from half a grid step (the column nearest the centre line) up to 0.5.
-        // Normalise so the innermost column lands exactly on the notch edge (0) and the
-        // outer column on the board edge (1), leaving no gap along the notch.
-        const vMin = 0.5 / (Nz - 1);
-        const normV = Math.max(0, Math.min(1, (Math.abs(v) - vMin) / (0.5 - vMin)));
-        return sign * (notchHalfWidth + normV * (halfWidth - notchHalfWidth));
-      }
-    }
-  }
-
-  return z;
-}
-
-// Helper to determine if a grid face (i, j) falls inside the swallowtail notch
-function isFaceInNotch(i: number, j: number, Nx: number, Nz: number, specs: SnowboardSpecs): boolean {
-  if (specs.tailShape !== 'swallowtail') return false;
-
-  const halfLen = specs.length / 2;
-  const tipStart = halfLen * 0.81;
-  const tipStart_back = -tipStart + specs.stanceOffset;
-
-  const angle_i = Math.PI - (i / (Nx - 1)) * Math.PI;
-  const x_i = Math.cos(angle_i) * halfLen;
-
-  const angle_next = Math.PI - ((i + 1) / (Nx - 1)) * Math.PI;
-  const x_next = Math.cos(angle_next) * halfLen;
-
-  const inNotchRow = (x: number) => {
-    if (x >= specs.stanceOffset) return false;
-    if (x >= tipStart_back) return false;
-    const t = (tipStart_back - x) / (tipStart_back - (-halfLen));
-    return t > 0.4;
-  };
-
-  if (inNotchRow(x_i) || inNotchRow(x_next)) {
-    if (j === Math.floor(Nz / 2) - 1) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-// Main function to generate procedural vertex arrays for Three.js BufferGeometry
-export function generateSnowboardGeometry(specs: SnowboardSpecs, flatten: boolean = false): SnowboardGeometryResult {
-  const Nx = 120; // High segment resolution along length for buttery curves
-  const Nz = 16;  // Segments along width
-  const { thickness } = specs;
-  const maxWidth = Math.max(specs.noseWidth, specs.tailWidth);
-
-  // --- 1. TOP SHEET GEOMETRY ---
-  const topPositions: number[] = [];
-  const topUvs: number[] = [];
-  const topIndices: number[] = [];
-
-  for (let i = 0; i < Nx; i++) {
-    // Cosine (Chebyshev) node spacing to concentrate high vertex density precisely 
-    // at the nose and tail tip curvature transitions while keeping the waist efficient.
-    const angle = Math.PI - (i / (Nx - 1)) * Math.PI;
-    const x = Math.cos(angle) * (specs.length / 2);
-    
-    // Linear UV mapping to ensure the graphic stretches perfectly and evenly with zero distortion
-    const u = (x / specs.length) + 0.5;
-    
-    const halfWidth = getHalfWidth(x, specs);
-    // Force height profile to 0 when flatten is true (locks board completely 2D-flat)
-    const y_profile = flatten ? 0 : getProfileHeight(x, specs);
-
-    for (let j = 0; j < Nz; j++) {
-      const halfNz = Math.floor(Nz / 2);
-      const v = j < halfNz 
-        ? -0.5 * (1 - j / (halfNz - 1))
-        : 0.5 * ((j - halfNz) / (halfNz - 1));
-      let z = v * 2 * halfWidth;
-      
-      const v_orig = j / (Nz - 1) - 0.5;
-      z = adjustZForNotch(x, z, v_orig, specs, Nz);
-      const y = y_profile + thickness / 2;
-
-      topPositions.push(x, y, z);
-      // Planar projection mapping on width (Z-axis) to avoid narrowing/squeezing distortion at the tips
-      topUvs.push(u, (z / maxWidth) + 0.5);
-    }
-  }
-
-  for (let i = 0; i < Nx - 1; i++) {
-    for (let j = 0; j < Nz - 1; j++) {
-      if (isFaceInNotch(i, j, Nx, Nz, specs)) continue;
-
-      const a = i * Nz + j;
-      const b = i * Nz + (j + 1);
-      const c = (i + 1) * Nz + j;
-      const d = (i + 1) * Nz + (j + 1);
-
-      topIndices.push(a, b, d);
-      topIndices.push(a, d, c);
-    }
-  }
-
-  // --- 2. BOTTOM SHEET GEOMETRY ---
-  const botPositions: number[] = [];
-  const botUvs: number[] = [];
-  const botIndices: number[] = [];
-
-  for (let i = 0; i < Nx; i++) {
-    const angle = Math.PI - (i / (Nx - 1)) * Math.PI;
-    const x = Math.cos(angle) * (specs.length / 2);
-    const u = (x / specs.length) + 0.5;
-    
-    const halfWidth = getHalfWidth(x, specs);
-    const y_profile = flatten ? 0 : getProfileHeight(x, specs);
-
-    for (let j = 0; j < Nz; j++) {
-      const halfNz = Math.floor(Nz / 2);
-      const v = j < halfNz 
-        ? -0.5 * (1 - j / (halfNz - 1))
-        : 0.5 * ((j - halfNz) / (halfNz - 1));
-      let z = v * 2 * halfWidth;
-      
-      const v_orig = j / (Nz - 1) - 0.5;
-      z = adjustZForNotch(x, z, v_orig, specs, Nz);
-      const y = y_profile - thickness / 2;
-
-      botPositions.push(x, y, z);
-      // Planar projection mapping on width (Z-axis) to avoid narrowing/squeezing distortion at the tips
-      botUvs.push(1 - u, (z / maxWidth) + 0.5);
-    }
-  }
-
-  for (let i = 0; i < Nx - 1; i++) {
-    for (let j = 0; j < Nz - 1; j++) {
-      if (isFaceInNotch(i, j, Nx, Nz, specs)) continue;
-
-      const a = i * Nz + j;
-      const b = i * Nz + (j + 1);
-      const c = (i + 1) * Nz + j;
-      const d = (i + 1) * Nz + (j + 1);
-
-      botIndices.push(a, d, b);
-      botIndices.push(a, c, d);
-    }
-  }
-
-  // --- 3. SIDEWALL GEOMETRY ---
-  const sidePositions: number[] = [];
-  const sideUvs: number[] = [];
-  const sideIndices: number[] = [];
-
-  // Create a perfectly watertight closed perimeter loop of 2D coordinates (x, z)
-  // mapping the outer boundary of our snowboard.
-  const perimeterPoints: { x: number; z: number; y_profile: number }[] = [];
-
-  const halfLen = specs.length / 2;
-  const tipStart = halfLen * 0.81;
-
-  if (specs.tailShape === 'swallowtail') {
-    // 1. Right outer edge (from tail tip to nose tip)
-    for (let i = 0; i < Nx; i++) {
-      const angle = Math.PI - (i / (Nx - 1)) * Math.PI;
-      const x = Math.cos(angle) * halfLen;
-      const halfWidth = getHalfWidth(x, specs);
-      const y_profile = flatten ? 0 : getProfileHeight(x, specs);
-      perimeterPoints.push({ x, z: halfWidth, y_profile });
-    }
-
-    // 2. Left outer edge (from nose tip back to tail tip)
-    for (let i = Nx - 1; i >= 0; i--) {
-      const angle = Math.PI - (i / (Nx - 1)) * Math.PI;
-      const x = Math.cos(angle) * halfLen;
-      const halfWidth = getHalfWidth(x, specs);
-      const y_profile = flatten ? 0 : getProfileHeight(x, specs);
-      perimeterPoints.push({ x, z: -halfWidth, y_profile });
-    }
-
-    // 3. Inner Notch left side (from left tail tip to center of notch)
-    const tipStart_back = -tipStart + specs.stanceOffset;
-    const x_notch_start = tipStart_back - 0.4 * (tipStart_back + halfLen);
-    const notchSteps = 20;
-
-    for (let j = 0; j <= notchSteps; j++) {
-      const u_notch = j / notchSteps;
-      const x = -halfLen + u_notch * (x_notch_start - (-halfLen));
-      const halfWidth = getHalfWidth(x, specs);
-      const t = (tipStart_back - x) / (tipStart_back - (-halfLen));
-      const t_notch = (t - 0.4) / 0.6;
-      const notchHalfWidth = halfWidth * 1.0 * t_notch;
-      const y_profile = flatten ? 0 : getProfileHeight(x, specs);
-      perimeterPoints.push({ x, z: -notchHalfWidth, y_profile });
-    }
-
-    // 4. Inner Notch right side (from center of notch back to right tail tip)
-    for (let j = notchSteps; j >= 0; j--) {
-      const u_notch = j / notchSteps;
-      const x = -halfLen + u_notch * (x_notch_start - (-halfLen));
-      const halfWidth = getHalfWidth(x, specs);
-      const t = (tipStart_back - x) / (tipStart_back - (-halfLen));
-      const t_notch = (t - 0.4) / 0.6;
-      const notchHalfWidth = halfWidth * 1.0 * t_notch;
-      const y_profile = flatten ? 0 : getProfileHeight(x, specs);
-      perimeterPoints.push({ x, z: notchHalfWidth, y_profile });
-    }
-  } else {
-    // Standard closed loop (no swallowtail)
-    // Right-hand side (positive z), from tail to nose
-    for (let i = 0; i < Nx; i++) {
-      const angle = Math.PI - (i / (Nx - 1)) * Math.PI;
-      const x = Math.cos(angle) * halfLen;
-      const halfWidth = getHalfWidth(x, specs);
-      const y_profile = flatten ? 0 : getProfileHeight(x, specs);
-      perimeterPoints.push({ x, z: halfWidth, y_profile });
-    }
-
-    // Left-hand side (negative z), sweeping from nose back to tail
-    for (let i = Nx - 1; i >= 0; i--) {
-      const angle = Math.PI - (i / (Nx - 1)) * Math.PI;
-      const x = Math.cos(angle) * halfLen;
-      const halfWidth = getHalfWidth(x, specs);
-      const y_profile = flatten ? 0 : getProfileHeight(x, specs);
-      perimeterPoints.push({ x, z: -halfWidth, y_profile });
-    }
-  }
-
-  // Extrude the perimeter points in Y (thickness) to connect Top and Bottom vertices atom-for-atom
-  const Np = perimeterPoints.length; // Exactly 2 * Nx
-  for (let p = 0; p < Np; p++) {
-    const pt = perimeterPoints[p];
-    const y_top = pt.y_profile + thickness / 2;
-    const y_bot = pt.y_profile - thickness / 2;
-
-    // Top perimeter vertex
-    sidePositions.push(pt.x, y_top, pt.z);
-    sideUvs.push(p / (Np - 1), 1);
-
-    // Bottom perimeter vertex
-    sidePositions.push(pt.x, y_bot, pt.z);
-    sideUvs.push(p / (Np - 1), 0);
-  }
-
-  // Generate triangles wrapping around the loop to make the sidewall airtight
-  for (let p = 0; p < Np; p++) {
-    const t1 = 2 * p;
-    const b1 = 2 * p + 1;
-    
-    const next_p = (p + 1) % Np; // Seamless wrap-around index
-    const t2 = 2 * next_p;
-    const b2 = 2 * next_p + 1;
-
-    sideIndices.push(t1, b2, b1);
-    sideIndices.push(t1, t2, b2);
-  }
-
+/** Where the nose and tail begin, shifted with the stance offset. */
+function tipBoundaries(specs: SnowboardSpecs) {
+  const halfLength = specs.length / 2;
+  const contact = halfLength * SIDECUT_SHARE;
   return {
-    top: {
-      positions: new Float32Array(topPositions),
-      uvs: new Float32Array(topUvs),
-      indices: new Uint32Array(topIndices),
-    },
-    bottom: {
-      positions: new Float32Array(botPositions),
-      uvs: new Float32Array(botUvs),
-      indices: new Uint32Array(botIndices),
-    },
-    sidewall: {
-      positions: new Float32Array(sidePositions),
-      uvs: new Float32Array(sideUvs),
-      indices: new Uint32Array(sideIndices),
+    halfLength,
+    contact,
+    noseStart: contact + specs.stanceOffset,
+    tailStart: -contact + specs.stanceOffset,
+  };
+}
+
+/** 0 at the nose's start, 1 at the very end of the nose. */
+function noseProgress(x: number, halfLength: number, noseStart: number): number {
+  return (x - noseStart) / (halfLength - noseStart);
+}
+
+/** 0 at the tail's start, 1 at the very end of the tail. */
+function tailProgress(x: number, halfLength: number, tailStart: number): number {
+  return (tailStart - x) / (tailStart - -halfLength);
+}
+
+/** How much of the full tip width remains at progress t (0 to 1) along a nose or tail. */
+function tipWidthFactor(t: number, shape: TipShape): number {
+  const p = Math.max(0, Math.min(1, t));
+  switch (shape) {
+    case 'rounded':
+      return Math.sqrt(Math.max(0, 1 - p * p)); // quarter ellipse
+    case 'blunt':
+      return Math.max(0.55, 1.0 - 0.45 * Math.pow(p, 4.0)); // squared-off end with rounded shoulders
+    case 'swallowtail':
+      return Math.max(0.7, 1.0 - 0.3 * p * p); // stays wide to leave room for the notch
+    case 'pintail':
+      return Math.max(0, 1.0 - Math.pow(p, 3.2)); // tapers to a point
+  }
+}
+
+/** How far `span` of the waist-to-tip widening has happened at t (0 at the waist, 1 at the tip). */
+const SIDECUT_CURVES: Record<SidecutType, (span: number, t: number) => number> = {
+  linear: (span, t) => span * t,
+  radial: (span, t) => span * t * t,
+  progressive: (span, t) => span * t * t * t,
+};
+
+/** Half width of the sidecut section at x, before nose and tail shaping. */
+function sidecutHalfWidth(x: number, specs: SnowboardSpecs): number {
+  const t = Math.abs(x) / (specs.length / 2);
+  const waistHalf = specs.waistWidth / 2;
+  const tipHalf = (x >= 0 ? specs.noseWidth : specs.tailWidth) / 2;
+  const widen = SIDECUT_CURVES[specs.sidecutType || 'radial'];
+  return waistHalf + widen(tipHalf - waistHalf, t);
+}
+
+/** Half the board's width at position x along its length. */
+export function getHalfWidth(x: number, specs: SnowboardSpecs): number {
+  const { halfLength, contact, noseStart, tailStart } = tipBoundaries(specs);
+
+  if (x > noseStart) {
+    const t = noseProgress(x, halfLength, noseStart);
+    return sidecutHalfWidth(contact, specs) * tipWidthFactor(t, specs.noseShape);
+  }
+  if (x < tailStart) {
+    const t = tailProgress(x, halfLength, tailStart);
+    return sidecutHalfWidth(-contact, specs) * tipWidthFactor(t, specs.tailShape);
+  }
+  return sidecutHalfWidth(x - specs.stanceOffset, specs);
+}
+
+/** Height of the board's center line above the ground at position x. */
+export function getProfileHeight(x: number, specs: SnowboardSpecs): number {
+  const { halfLength, contact, noseStart, tailStart } = tipBoundaries(specs);
+
+  // Nose and tail kick up from the contact points, where every profile is at height 0.
+  if (x > noseStart) {
+    const t = noseProgress(x, halfLength, noseStart);
+    return TIP_KICK_HEIGHT * t * t;
+  }
+  if (x < tailStart) {
+    const t = tailProgress(x, halfLength, tailStart);
+    return TIP_KICK_HEIGHT * t * t;
+  }
+
+  const localX = x - specs.stanceOffset;
+  switch (specs.profileType) {
+    case 'camber':
+      return specs.camberHeight * Math.cos((Math.PI * localX) / (2 * contact));
+    case 'rocker': {
+      const t = Math.abs(localX) / contact;
+      return specs.camberHeight * (t * t - 1);
     }
+    case 'flat':
+      return 0;
+  }
+}
+
+/** Positions of the 24 binding inserts (two 2x6 packs centered on the stance). */
+export function generateInsertHoles(specs: SnowboardSpecs): InsertHole[] {
+  const packs = [
+    { name: 'front', center: specs.stanceOffset + specs.stanceWidth / 2 },
+    { name: 'back', center: specs.stanceOffset - specs.stanceWidth / 2 },
+  ];
+
+  return packs.flatMap(({ name, center }) =>
+    INSERT_ROWS.flatMap((row) =>
+      INSERT_COLUMNS.map((column) => {
+        const x = center + row;
+        return {
+          x,
+          y: getProfileHeight(x, specs) + specs.thickness / 2 + INSERT_LIFT,
+          z: column,
+          id: `insert-${name}-${row}-${column}`,
+        };
+      }),
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Swallowtail notch
+// ---------------------------------------------------------------------------
+
+/** Half width of the notch opening at x, assuming x lies within the notch. */
+function notchHalfWidth(x: number, specs: SnowboardSpecs, halfLength: number, tailStart: number): number {
+  const t = tailProgress(x, halfLength, tailStart);
+  return getHalfWidth(x, specs) * ((t - NOTCH_START) / (1 - NOTCH_START));
+}
+
+function isInNotch(x: number, specs: SnowboardSpecs, halfLength: number, tailStart: number): boolean {
+  return (
+    specs.tailShape === 'swallowtail' &&
+    x < specs.stanceOffset &&
+    x < tailStart &&
+    tailProgress(x, halfLength, tailStart) > NOTCH_START
+  );
+}
+
+/**
+ * Points along the notch edge, from the tail end to the inside corner of the V.
+ * Each point gives x and the notch's half width there. Used for the sidewall and the 2D drawing.
+ */
+export function swallowtailNotchEdge(specs: SnowboardSpecs, steps = NOTCH_OUTLINE_STEPS) {
+  const { halfLength, tailStart } = tipBoundaries(specs);
+  const notchCornerX = tailStart - NOTCH_START * (tailStart + halfLength);
+  const points: { x: number; halfWidth: number }[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const x = -halfLength + (i / steps) * (notchCornerX - -halfLength);
+    points.push({ x, halfWidth: notchHalfWidth(x, specs, halfLength, tailStart) });
+  }
+  return points;
+}
+
+// ---------------------------------------------------------------------------
+// Mesh generation
+// ---------------------------------------------------------------------------
+
+/** x of the i-th cross section. Cosine spacing puts more sections near the tips, where the outline curves most. */
+function sectionX(i: number, halfLength: number): number {
+  const angle = Math.PI - (i / (LENGTH_SEGMENTS - 1)) * Math.PI;
+  return Math.cos(angle) * halfLength;
+}
+
+/**
+ * Builds the top sheet or base as a grid of LENGTH_SEGMENTS x WIDTH_SEGMENTS vertices.
+ * The graphic is stretched over the board's full length and widest point.
+ */
+function buildSheet(specs: SnowboardSpecs, side: 'top' | 'bottom', flatten: boolean): GeometryBufferData {
+  const { halfLength, tailStart } = tipBoundaries(specs);
+  const maxWidth = Math.max(specs.noseWidth, specs.tailWidth);
+  const yOffset = side === 'top' ? specs.thickness / 2 : -specs.thickness / 2;
+  const halfColumns = Math.floor(WIDTH_SEGMENTS / 2);
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i < LENGTH_SEGMENTS; i++) {
+    const x = sectionX(i, halfLength);
+    const u = x / specs.length + 0.5;
+    const halfWidth = getHalfWidth(x, specs);
+    const y = (flatten ? 0 : getProfileHeight(x, specs)) + yOffset;
+    const inNotch = isInNotch(x, specs, halfLength, tailStart);
+    const notchHalf = inNotch ? notchHalfWidth(x, specs, halfLength, tailStart) : 0;
+
+    for (let j = 0; j < WIDTH_SEGMENTS; j++) {
+      let z: number;
+      if (inNotch) {
+        // Spread each half of the row between the notch edge and the board edge.
+        const v = j / (WIDTH_SEGMENTS - 1) - 0.5; // -0.5 to 0.5
+        const innermost = 0.5 / (WIDTH_SEGMENTS - 1);
+        const spread = Math.max(0, Math.min(1, (Math.abs(v) - innermost) / (0.5 - innermost)));
+        z = (v >= 0 ? 1 : -1) * (notchHalf + spread * (halfWidth - notchHalf));
+      } else {
+        // Two halves meeting at the center line, so the notch can later split them apart.
+        const v = j < halfColumns ? -0.5 * (1 - j / (halfColumns - 1)) : 0.5 * ((j - halfColumns) / (halfColumns - 1));
+        z = v * 2 * halfWidth;
+      }
+      positions.push(x, y, z);
+      uvs.push(side === 'top' ? u : 1 - u, z / maxWidth + 0.5);
+    }
+  }
+
+  // The faces between the two center columns are left out where the notch is cut.
+  const notchColumn = halfColumns - 1;
+  for (let i = 0; i < LENGTH_SEGMENTS - 1; i++) {
+    const rowCut =
+      isInNotch(sectionX(i, halfLength), specs, halfLength, tailStart) ||
+      isInNotch(sectionX(i + 1, halfLength), specs, halfLength, tailStart);
+    for (let j = 0; j < WIDTH_SEGMENTS - 1; j++) {
+      if (rowCut && j === notchColumn) continue;
+      const a = i * WIDTH_SEGMENTS + j;
+      const b = a + 1;
+      const c = a + WIDTH_SEGMENTS;
+      const d = c + 1;
+      // Opposite winding on the base so both faces point outward.
+      if (side === 'top') indices.push(a, b, d, a, d, c);
+      else indices.push(a, d, b, a, c, d);
+    }
+  }
+
+  return { positions: new Float32Array(positions), uvs: new Float32Array(uvs), indices: new Uint32Array(indices) };
+}
+
+/** Builds the sidewall by extruding the board's outline by its thickness. */
+function buildSidewall(specs: SnowboardSpecs, flatten: boolean): GeometryBufferData {
+  const halfLength = specs.length / 2;
+  const height = (x: number) => (flatten ? 0 : getProfileHeight(x, specs));
+  const outline: { x: number; z: number }[] = [];
+
+  // Right edge from tail to nose, then left edge back to the tail.
+  for (let i = 0; i < LENGTH_SEGMENTS; i++) {
+    const x = sectionX(i, halfLength);
+    outline.push({ x, z: getHalfWidth(x, specs) });
+  }
+  for (let i = LENGTH_SEGMENTS - 1; i >= 0; i--) {
+    const x = sectionX(i, halfLength);
+    outline.push({ x, z: -getHalfWidth(x, specs) });
+  }
+  // Swallowtail: into the notch along its left edge and back out along its right edge.
+  if (specs.tailShape === 'swallowtail') {
+    const notch = swallowtailNotchEdge(specs);
+    for (const p of notch) outline.push({ x: p.x, z: -p.halfWidth });
+    for (const p of [...notch].reverse()) outline.push({ x: p.x, z: p.halfWidth });
+  }
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  outline.forEach(({ x, z }, p) => {
+    const y = height(x);
+    positions.push(x, y + specs.thickness / 2, z, x, y - specs.thickness / 2, z);
+    uvs.push(p / (outline.length - 1), 1, p / (outline.length - 1), 0);
+  });
+  for (let p = 0; p < outline.length; p++) {
+    const top = 2 * p;
+    const bottom = top + 1;
+    const nextTop = 2 * ((p + 1) % outline.length); // wrap around to close the loop
+    const nextBottom = nextTop + 1;
+    indices.push(top, nextBottom, bottom, top, nextTop, nextBottom);
+  }
+
+  return { positions: new Float32Array(positions), uvs: new Float32Array(uvs), indices: new Uint32Array(indices) };
+}
+
+/** Vertex data for the top sheet, base and sidewall. `flatten` ignores camber/rocker and tip kick. */
+export function generateSnowboardGeometry(specs: SnowboardSpecs, flatten = false): SnowboardGeometryResult {
+  return {
+    top: buildSheet(specs, 'top', flatten),
+    bottom: buildSheet(specs, 'bottom', flatten),
+    sidewall: buildSidewall(specs, flatten),
   };
 }

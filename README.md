@@ -57,13 +57,33 @@ To put the designer on a store page (Big Cartel, Shopify, Squarespace and the li
 
 ```
 src/
-  App.tsx                 state wiring, uploads, email and download
-  components/             3D scene, board model, camera, sidebar, inquiry modal
-  utils/snowboardGeometry.ts   procedural board geometry
-  utils/psdParser.ts      PSD / image loading and orientation
-  utils/specFormatter.ts  spec sheet text
-  reducers/appReducer.ts  app state
+  App.tsx                      app state wiring: uploads, sending, downloading
+  types.ts                     board spec types
+  state/                       reducer and app state types
+  components/
+    viewer/                    3D scene, board model, camera, view buttons
+    sidebar/                   spec sliders, option buttons, artwork uploads
+    inquiry/                   send-to-shop form and 2D blueprints
+  utils/
+    snowboardGeometry.ts       procedural board outline, profile and mesh
+    specs.ts                   defaults, slider ranges and units, sidecut coupling
+    specHints.ts               plain-language hints shown under controls
+    specFormatter.ts           spec sheet text
+    designPackage.ts           .zip of the spec sheet and artwork
+    inquiry.ts                 form validation and sending through Web3Forms
+    psdParser.ts               PSD / image loading and orientation
+  styles/base.css              theme colours, reset, shared buttons
 ```
+
+All lengths in the specs are in meters; the sidebar converts to cm, mm or inches for display.
+
+## Tests
+
+```bash
+npm test
+```
+
+Unit tests cover the geometry, the spec coupling, the spec sheet text and email validation.
 
 ## Contributing
 

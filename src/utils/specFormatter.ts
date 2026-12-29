@@ -1,22 +1,30 @@
-import type { SnowboardSpecs } from './snowboardGeometry';
+import type { SnowboardSpecs } from '../types';
 
-interface SpecFormatterParams {
+interface SpecSheetInput {
   name: string;
   email: string;
-  message: string;
   specs: SnowboardSpecs;
   topGraphicFile: File | null;
   bottomGraphicFile: File | null;
 }
 
+const cm = (meters: number, decimals = 1) => `${(meters * 100).toFixed(decimals)} cm`;
+const mm = (meters: number) => `${(meters * 1000).toFixed(1)} mm`;
+const inches = (meters: number) => `${(meters / 0.0254).toFixed(1)} in`;
+const megabytes = (file: File) => `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+
+/** Body of the inquiry email sent to the shop. */
 export function generateTextSpecs({
   name,
   email,
   message,
-  specs,
-  topGraphicFile,
-  bottomGraphicFile,
-}: SpecFormatterParams): string {
+  specs: s,
+  topGraphicFile: top,
+  bottomGraphicFile: bottom,
+}: SpecSheetInput & { message: string }): string {
+  const graphic = (file: File | null, fallback: string) =>
+    file ? `YES [File: ${file.name}, Size: ${megabytes(file)}]` : `NO [${fallback}]`;
+
   return `✨ NEW CUSTOM SNOWBOARD CONFIGURATION INQUIRY ✨
 
 --- CUSTOMER INFORMATION ---
@@ -26,24 +34,24 @@ Personal Message:
 "${message || 'No custom notes provided.'}"
 
 --- PHYSICAL CONFIGURATION ---
-Length: ${(specs.length * 100).toFixed(0)} cm
-Waist Width: ${(specs.waistWidth * 100).toFixed(1)} cm
-Nose Width: ${(specs.noseWidth * 100).toFixed(1)} cm
-Tail Width: ${(specs.tailWidth * 100).toFixed(1)} cm
-Sidecut Depth (Nose Side): ${((specs.noseWidth - specs.waistWidth) * 50).toFixed(1)} mm
-Sidecut Type: ${(specs.sidecutType || 'radial').toUpperCase()}
-Sidecut Radius: ${specs.sidecutRadius.toFixed(2)} m
-Profile Type: ${specs.profileType.toUpperCase()}
-Camber/Rocker Height: ${(specs.camberHeight * 1000).toFixed(1)} mm
-Nose Shape: ${specs.noseShape.toUpperCase()}
-Tail Shape: ${specs.tailShape.toUpperCase()}
-Board Thickness: ${(specs.thickness * 1000).toFixed(1)} mm
-Stance Width: ${(specs.stanceWidth / 0.0254).toFixed(1)} in
-Stance Offset (Setback): ${(specs.stanceOffset * 100).toFixed(1)} cm
+Length: ${cm(s.length, 0)}
+Waist Width: ${cm(s.waistWidth)}
+Nose Width: ${cm(s.noseWidth)}
+Tail Width: ${cm(s.tailWidth)}
+Sidecut Depth (Nose Side): ${((s.noseWidth - s.waistWidth) * 50).toFixed(1)} mm
+Sidecut Type: ${(s.sidecutType || 'radial').toUpperCase()}
+Sidecut Radius: ${s.sidecutRadius.toFixed(2)} m
+Profile Type: ${s.profileType.toUpperCase()}
+Camber/Rocker Height: ${mm(s.camberHeight)}
+Nose Shape: ${s.noseShape.toUpperCase()}
+Tail Shape: ${s.tailShape.toUpperCase()}
+Board Thickness: ${mm(s.thickness)}
+Stance Width: ${inches(s.stanceWidth)}
+Stance Offset (Setback): ${cm(s.stanceOffset)}
 
 --- GRAPHICS PROFILE ---
-Top Sheet Graphic: ${topGraphicFile ? `YES [File: ${topGraphicFile.name}, Size: ${(topGraphicFile.size / 1024 / 1024).toFixed(2)} MB]` : 'NO [Using default base gray]'}
-Bottom Sheet Graphic: ${bottomGraphicFile ? `YES [File: ${bottomGraphicFile.name}, Size: ${(bottomGraphicFile.size / 1024 / 1024).toFixed(2)} MB]` : 'NO [Using default charcoal]'}
+Top Sheet Graphic: ${graphic(top, 'Using default base gray')}
+Bottom Sheet Graphic: ${graphic(bottom, 'Using default charcoal')}
 
 =====================================================
 The customer has attached their custom design package ZIP. 
@@ -51,21 +59,17 @@ Please unzip it to retrieve their high-resolution graphic source files (PSD/PNG)
 =====================================================`;
 }
 
-interface TextDataParams {
-  name: string;
-  email: string;
-  specs: SnowboardSpecs;
-  topGraphicFile: File | null;
-  bottomGraphicFile: File | null;
-}
-
+/** The specs.txt sheet included in the downloadable design pack. */
 export function generateTextData({
   name,
   email,
-  specs,
-  topGraphicFile,
-  bottomGraphicFile,
-}: TextDataParams): string {
+  specs: s,
+  topGraphicFile: top,
+  bottomGraphicFile: bottom,
+}: SpecSheetInput): string {
+  const artwork = (file: File | null, fallback: string) =>
+    file ? `UPLOADED [File Name: ${file.name}, Size: ${megabytes(file)}]` : fallback;
+
   return `=====================================================
           CUSTOM SNOWBOARD SPECIFICATION SHEET
 =====================================================
@@ -76,24 +80,24 @@ Name: ${name || 'N/A'}
 Contact Email: ${email || 'N/A'}
 
 --- BOARD DIMENSIONS ---
-Total Length: ${(specs.length * 100).toFixed(0)} cm
-Waist Width: ${(specs.waistWidth * 100).toFixed(1)} cm
-Nose Width: ${(specs.noseWidth * 100).toFixed(1)} cm
-Tail Width: ${(specs.tailWidth * 100).toFixed(1)} cm
-Camber Profile: ${specs.profileType.toUpperCase()}
-Profile Height: ${(specs.camberHeight * 1000).toFixed(1)} mm
-Nose Taper Shape: ${specs.noseShape.toUpperCase()}
-Tail Taper Shape: ${specs.tailShape.toUpperCase()}
-Thickness: ${(specs.thickness * 1000).toFixed(1)} mm
-Sidecut Type: ${(specs.sidecutType || 'radial').toUpperCase()}
-Sidecut Radius: ${specs.sidecutRadius.toFixed(2)} m
-Stance Width: ${(specs.stanceWidth / 0.0254).toFixed(1)} in
-Stance Offset (Setback): ${(specs.stanceOffset * 100).toFixed(1)} cm
+Total Length: ${cm(s.length, 0)}
+Waist Width: ${cm(s.waistWidth)}
+Nose Width: ${cm(s.noseWidth)}
+Tail Width: ${cm(s.tailWidth)}
+Camber Profile: ${s.profileType.toUpperCase()}
+Profile Height: ${mm(s.camberHeight)}
+Nose Taper Shape: ${s.noseShape.toUpperCase()}
+Tail Taper Shape: ${s.tailShape.toUpperCase()}
+Thickness: ${mm(s.thickness)}
+Sidecut Type: ${(s.sidecutType || 'radial').toUpperCase()}
+Sidecut Radius: ${s.sidecutRadius.toFixed(2)} m
+Stance Width: ${inches(s.stanceWidth)}
+Stance Offset (Setback): ${cm(s.stanceOffset)}
 
 --- GRAPHIC ARTWORK DETAILS ---
-Top Sheet Artwork: ${topGraphicFile ? `UPLOADED [File Name: ${topGraphicFile.name}, Size: ${(topGraphicFile.size / 1024 / 1024).toFixed(2)} MB]` : 'DEFAULT MATTE SHEET'}
+Top Sheet Artwork: ${artwork(top, 'DEFAULT MATTE SHEET')}
 
-Bottom Sheet Artwork: ${bottomGraphicFile ? `UPLOADED [File Name: ${bottomGraphicFile.name}, Size: ${(bottomGraphicFile.size / 1024 / 1024).toFixed(2)} MB]` : 'DEFAULT BASE MATTE'}
+Bottom Sheet Artwork: ${artwork(bottom, 'DEFAULT BASE MATTE')}
 
 =====================================================
 HOW TO COMPLETE YOUR ORDER:
