@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <!-- Vibrant gradient for the Snowboard -->
+    <linearGradient id="snowboardGrad" x1="6" y1="32" x2="58" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#863bff" />
+      <stop offset="100%" stop-color="#47bfff" />
+    </linearGradient>
+
+    <!-- Sleek silver metallic gradient for the Wrench -->
+    <linearGradient id="wrenchGrad" x1="6" y1="32" x2="58" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#cbd5e1" />
+      <stop offset="50%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#94a3b8" />
+    </linearGradient>
+
+    <!-- Soft glow/shadow filter for the elements -->
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="120%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.3" />
+    </filter>
+  </defs>
+
+  <!-- Background circle makes favicons look amazing and cohesive in browser tabs -->
+  <circle cx="32" cy="32" r="30" fill="#0f172a" />
+
+  <!-- 1. Snowboard (Rotated -45deg from bottom-left to top-right) -->
+  <g transform="rotate(-45 32 32)" filter="url(#dropShadow)">
+    <path d="M 6,32 C 6,27 8,26 12,26 Q 32,29 52,26 C 56,26 58,27 58,32 C 58,37 56,38 52,38 Q 32,35 12,38 C 8,38 6,37 6,32 Z" 
+          fill="url(#snowboardGrad)" />
+    
+    <!-- Core graphic details on the snowboard (stance inserts) -->
+    <!-- Left insert pack -->
+    <circle cx="20" cy="30" r="0.7" fill="#ffffff" opacity="0.8" />
+    <circle cx="20" cy="34" r="0.7" fill="#ffffff" opacity="0.8" />
+    <circle cx="22" cy="30" r="0.7" fill="#ffffff" opacity="0.8" />
+    <circle cx="22" cy="34" r="0.7" fill="#ffffff" opacity="0.8" />
+    <!-- Right insert pack -->
+    <circle cx="42" cy="30" r="0.7" fill="#ffffff" opacity="0.8" />
+    <circle cx="42" cy="34" r="0.7" fill="#ffffff" opacity="0.8" />
+    <circle cx="44" cy="30" r="0.7" fill="#ffffff" opacity="0.8" />
+    <circle cx="44" cy="34" r="0.7" fill="#ffffff" opacity="0.8" />
+    
+    <!-- Sleek center stripe -->
+    <line x1="26" y1="32" x2="38" y2="32" stroke="#ffffff" stroke-width="1" stroke-dasharray="2 2" opacity="0.6" />
+  </g>
+
+  <!-- 2. Wrench (Rotated 45deg from top-left to bottom-right, with thin dark border to separate from snowboard) -->
+  <g transform="rotate(45 32 32)" filter="url(#dropShadow)">
+    <path d="M 14,29 L 50,29 A 8,8 0 1,1 50,35 L 14,35 A 8,8 0 1,1 14,29 Z M 50,28.5 L 53.5,30.5 L 53.5,33.5 L 50,35.5 L 46.5,33.5 L 46.5,30.5 Z M 2,32 L 13,26.5 L 13,37.5 Z" 
+          fill="url(#wrenchGrad)" 
+          fill-rule="evenodd" 
+          stroke="#0f172a" 
+          stroke-width="1.5" 
+          stroke-linejoin="round" />
+  </g>
+</svg>

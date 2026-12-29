@@ -1,0 +1,74 @@
+# Build a Board
+
+![Build a Board with a graphic uploaded to the top sheet, next to the sidebar of shape and graphic controls](docs/screenshot.jpg)
+
+A browser-based 3D custom snowboard designer, built with React, Three.js (React Three Fiber) and TypeScript. Riders shape a board with sliders, drop their own artwork on it, and send the finished spec sheet to a shop by email.
+
+Made with [Claude](https://claude.ai), sadly.
+
+## Features
+
+- **Procedural 3D board.** The geometry is generated live from the specs: length, waist / nose / tail width, core thickness, sidecut radius and type (radial, progressive, linear), tip shapes (rounded, blunt, pintail, swallowtail) and profile (camber, rocker, flat).
+- **Binding inserts.** Stance width and setback move the insert pattern on the board.
+- **Your own graphics.** Upload a PSD, PNG or JPG for the top sheet and base. Photoshop files are flattened in the browser with [ag-psd](https://github.com/Agamnentzar/ag-psd); portrait artwork is rotated to fit automatically.
+- **Studio viewer.** Orbit the board in 3D or switch to flat top, base and side views.
+- **Spec sheet.** Riders can email their design to the shop (via [Web3Forms](https://web3forms.com)) or download a .zip with the spec sheet and their original artwork.
+
+## Getting started
+
+Requires [Node.js](https://nodejs.org) 20.19+ or 22.12+.
+
+```bash
+npm install
+npm run dev
+```
+
+Then open the address Vite prints (usually http://localhost:5173).
+
+### Email inquiries (optional)
+
+Inquiries are sent with Web3Forms, which needs a free access key:
+
+1. Get a key at [web3forms.com](https://web3forms.com). Submissions go to the email address you sign up with.
+2. Copy `.env.example` to `.env.local` and set `VITE_WEB3FORMS_ACCESS_KEY`.
+3. When deploying, add the same variable in your host's environment settings.
+
+Without a key, everything else works and riders can still download their spec pack.
+
+## Building and deploying
+
+```bash
+npm run build
+```
+
+The result in `dist/` is a static site that any static host can serve (Vercel, Netlify, GitHub Pages and so on).
+
+### Embedding in a store
+
+To put the designer on a store page (Big Cartel, Shopify, Squarespace and the like), host it, then embed it with an iframe:
+
+```html
+<iframe src="https://your-deployment.example.com" title="Build a board"
+  style="width:100%;height:800px;border:0;border-radius:12px"
+  allow="fullscreen; clipboard-write"></iframe>
+```
+
+## Project layout
+
+```
+src/
+  App.tsx                 state wiring, uploads, email and download
+  components/             3D scene, board model, camera, sidebar, inquiry modal
+  utils/snowboardGeometry.ts   procedural board geometry
+  utils/psdParser.ts      PSD / image loading and orientation
+  utils/specFormatter.ts  spec sheet text
+  reducers/appReducer.ts  app state
+```
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+## License
+
+[MIT](LICENSE) © 2026 Alex Ionkov
