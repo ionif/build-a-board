@@ -1,0 +1,74 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`spec sheet text > formats the downloadable spec sheet 1`] = `
+"=====================================================
+          CUSTOM SNOWBOARD SPECIFICATION SHEET
+=====================================================
+Generated on: 12/28/2026
+
+--- CLIENT DETAILS ---
+Name: N/A
+Contact Email: N/A
+
+--- BOARD DIMENSIONS ---
+Total Length: 158 cm
+Waist Width: 25.6 cm
+Nose Width: 30.1 cm
+Tail Width: 29.5 cm
+Camber Profile: ROCKER
+Profile Height: 6.0 mm
+Nose Taper Shape: ROUNDED
+Tail Taper Shape: SWALLOWTAIL
+Thickness: 5.5 mm
+Sidecut Type: PROGRESSIVE
+Sidecut Radius: 7.90 m
+Stance Width: 22.0 in
+Stance Offset (Setback): -2.0 cm
+
+--- GRAPHIC ARTWORK DETAILS ---
+Top Sheet Artwork: DEFAULT MATTE SHEET
+
+Bottom Sheet Artwork: UPLOADED [File Name: sunset.psd, Size: 3.00 MB]
+
+=====================================================
+HOW TO COMPLETE YOUR ORDER:
+1. Hit "Send Design to Shop" in the app to email these specifications to the builder.
+2. Keep your high-resolution original Photoshop (.psd) or PNG files ready.
+3. The store builder will contact you to collect the design packages.
+====================================================="
+`;
+
+exports[`spec sheet text > formats the email inquiry body 1`] = `
+"✨ NEW CUSTOM SNOWBOARD CONFIGURATION INQUIRY ✨
+
+--- CUSTOMER INFORMATION ---
+Name: Sam Rider
+Email: sam@rider.co
+Personal Message:
+"Stiffer flex please"
+
+--- PHYSICAL CONFIGURATION ---
+Length: 158 cm
+Waist Width: 25.6 cm
+Nose Width: 30.1 cm
+Tail Width: 29.5 cm
+Sidecut Depth (Nose Side): 2.2 mm
+Sidecut Type: PROGRESSIVE
+Sidecut Radius: 7.90 m
+Profile Type: ROCKER
+Camber/Rocker Height: 6.0 mm
+Nose Shape: ROUNDED
+Tail Shape: SWALLOWTAIL
+Board Thickness: 5.5 mm
+Stance Width: 22.0 in
+Stance Offset (Setback): -2.0 cm
+
+--- GRAPHICS PROFILE ---
+Top Sheet Graphic: YES [File: sunset.psd, Size: 3.00 MB]
+Bottom Sheet Graphic: NO [Using default charcoal]
+
+=====================================================
+The customer has attached their custom design package ZIP. 
+Please unzip it to retrieve their high-resolution graphic source files (PSD/PNG) and physical specification sheet!
+====================================================="
+`;

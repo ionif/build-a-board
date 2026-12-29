@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { generateInsertHoles, generateSnowboardGeometry, getHalfWidth, getProfileHeight } from './snowboardGeometry';
+import type { SnowboardSpecs } from './snowboardGeometry';
+
+const base: SnowboardSpecs = {
+  length: 1.55,
+  waistWidth: 0.25,
+  noseWidth: 0.3,
+  tailWidth: 0.3,
+  profileType: 'camber',
+  camberHeight: 0.008,
+  noseShape: 'rounded',
+  tailShape: 'rounded',
+  thickness: 0.006,
+  stanceWidth: 0.5334,
+  stanceOffset: 0,
+  sidecutType: 'radial',
+  sidecutRadius: 7.5,
+};
+
+const contactPoint = (specs: SnowboardSpecs) => (specs.length / 2) * 0.81;
+
+describe('outline', () => {
+  it('is waist-wide in the middle and tip-wide at the contact points', () => {
+    expect(getHalfWidth(0, base) * 2).toBeCloseTo(base.waistWidth, 9);
+    expect(getHalfWidth(contactPoint(base), base) * 2).toBeLessThanOrEqual(base.noseWidth);
+    expect(getHalfWidth(contactPoint(base), base) * 2).toBeGreaterThan(base.waistWidth);
+  });
+
+  it('narrows to a point at the end of a pintail', () => {
+    const pintail = { ...base, noseShape: 'pintail' as const };
+    expect(getHalfWidth(pintail.length / 2, pintail)).toBeCloseTo(0, 9);
+  });
+
+  it('is symmetric for a twin', () => {
+    for (const x of [0.1, 0.3, 0.6, 0.75]) {
+      expect(getHalfWidth(x, base)).toBeCloseTo(getHalfWidth(-x, base), 12);
+    }
+  });
+});
+
+describe('profile', () => {
+  it('rises in the middle for camber and sinks for rocker', () => {
+    expect(getProfileHeight(0, base)).toBeCloseTo(base.camberHeight, 12);
+    expect(getProfileHeight(0, { ...base, profileType: 'rocker' })).toBeCloseTo(-base.camberHeight, 12);
+    expect(getProfileHeight(0, { ...base, profileType: 'flat' })).toBe(0);
+  });
+
+  it('touches the ground at the contact points and kicks up at the tips', () => {
+    expect(getProfileHeight(contactPoint(base), base)).toBeCloseTo(0, 9);
+    expect(getProfileHeight(base.length / 2, base)).toBeCloseTo(0.055, 9);
+  });
+});
+
+describe('mesh', () => {
+  it('builds matching top, base and sidewall meshes', () => {
+    const { top, bottom, sidewall } = generateSnowboardGeometry(base);
+    expect(top.positions.length).toBe(bottom.positions.length);
+    expect(top.indices.length).toBe(bottom.indices.length);
+    expect(sidewall.positions.length).toBeGreaterThan(0);
+    const xs = top.positions.filter((_, i) => i % 3 === 0);
+    expect(Math.min(...xs)).toBeCloseTo(-base.length / 2, 6);
+    expect(Math.max(...xs)).toBeCloseTo(base.length / 2, 6);
+  });
+
+  it('cuts the swallowtail notch out of the sheets', () => {
+    const rounded = generateSnowboardGeometry(base);
+    const swallow = generateSnowboardGeometry({ ...base, tailShape: 'swallowtail' });
+    expect(swallow.top.indices.length).toBeLessThan(rounded.top.indices.length);
+  });
+});
+
+describe('inserts', () => {
+  it('places two 2x6 packs around the stance', () => {
+    const holes = generateInsertHoles({ ...base, stanceOffset: -0.02 });
+    expect(holes).toHaveLength(24);
+    const xs = holes.map((h) => h.x);
+    const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+    expect(mid).toBeCloseTo(-0.02, 9);
+    expect(new Set(holes.map((h) => h.id)).size).toBe(24);
+  });
+});
