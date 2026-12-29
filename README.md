@@ -4,7 +4,7 @@
 
 A browser-based 3D custom snowboard designer, built with React, Three.js (React Three Fiber), TypeScript and styled-components. Riders shape a board with sliders, drop their own artwork on it, and send the finished spec sheet to a shop by email.
 
-Made with [Claude](https://claude.ai), sadly.
+Made with [Claude](https://claude.ai).
 
 ## Features
 
