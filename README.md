@@ -2,6 +2,8 @@
 
 ![Build a Board with graphics uploaded to the top sheet and base, next to the sidebar of shape and graphic controls](docs/screenshot.jpg)
 
+<sub>Top sheet art by [@extra_hot_club_mix](https://www.instagram.com/extra_hot_club_mix/), base art by [@spiffie.hippie](https://www.instagram.com/spiffie.hippie/) on Instagram.</sub>
+
 A browser-based 3D custom snowboard designer, built with React, Three.js (React Three Fiber), TypeScript and styled-components. Riders shape a board with sliders, drop their own artwork on it, and send the finished spec sheet to a shop by email.
 
 Made with [Claude](https://claude.ai).
