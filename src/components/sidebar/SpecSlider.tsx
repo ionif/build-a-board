@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import styled from 'styled-components';
 import type { Hint as HintText } from '../../utils/specHints';
-import { formatSpec, parseSpecInput } from '../../utils/specs';
+import { formatSpec, isWithinRange, parseSpecInput } from '../../utils/specs';
 import type { NumericSpecKey, SpecField } from '../../utils/specs';
 import { Hint } from './Hint';
 import { ControlBlock, ControlLabelRow } from './layout';
@@ -49,8 +49,9 @@ const toDisplay = (field: SpecField, meters: number) => Number(formatSpec(field,
 
 /**
  * Number box that shows the spec's value, except while the user is typing in it.
- * Every parseable keystroke updates the board live; leaving the box clamps the
- * value to the field's range (or resets it to the minimum if it isn't a number).
+ * The board follows along whenever the typed value is within the field's range.
+ * Leaving the box after an edit clamps the value to that range (or resets it to the
+ * minimum if it isn't a number); just clicking in and out changes nothing.
  */
 function NumberField({ field, value, onChange }: Pick<SpecSliderProps, 'field' | 'value' | 'onChange'>) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -66,10 +67,10 @@ function NumberField({ field, value, onChange }: Pick<SpecSliderProps, 'field' |
       value={draft ?? formatSpec(field, value)}
       onChange={(e) => {
         setDraft(e.target.value);
-        const typed = parseFloat(e.target.value);
-        if (!isNaN(typed)) onChange(field.key, typed / field.scale);
+        if (isWithinRange(field, e.target.value)) onChange(field.key, parseSpecInput(field, e.target.value));
       }}
       onBlur={(e) => {
+        if (draft === null) return;
         onChange(field.key, parseSpecInput(field, e.target.value));
         setDraft(null);
       }}

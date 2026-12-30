@@ -8,7 +8,7 @@ Made with [Claude](https://claude.ai).
 
 ## Features
 
-- **Procedural 3D board.** The geometry is generated live from the specs: length, waist / nose / tail width, core thickness, sidecut radius and type (radial, progressive, linear), tip shapes (rounded, blunt, pintail, swallowtail) and profile (camber, rocker, flat). The outline hits the nose and tail widths exactly at the contact points, and a radial sidecut is a true arc of the radius shown.
+- **Procedural 3D board.** The geometry is generated live from the specs: length, waist / nose / tail width, core thickness, sidecut radius and type (radial, progressive, linear), tip shapes (rounded, blunt, pintail, swallowtail) and profile (camber, rocker, flat). The outline hits the nose and tail widths exactly at the contact points, and a radial sidecut is a true arc of the radius shown. Nose and tail can be 26 to 34 cm, and always stay at least 1 cm wider than the waist.
 - **Binding inserts.** Stance width and setback move the insert pattern on the board.
 - **Your own graphics.** Upload a PSD, PNG or JPG for the top sheet and base. Photoshop files are flattened in the browser with [ag-psd](https://github.com/Agamnentzar/ag-psd); portrait artwork is rotated to fit automatically.
 - **Studio viewer.** Orbit the board in 3D or switch to flat top, base and side views.

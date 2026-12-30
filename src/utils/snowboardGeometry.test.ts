@@ -109,3 +109,7 @@ describe('sidecut reaches the set widths', () => {
     }
   });
 });
+
+it('treats an almost straight edge as a 50 m radius', () => {
+  expect(sidecutRadiusFromWidths(1.55, 0.25, 0.2505)).toBe(50);
+});

@@ -33,11 +33,6 @@ describe('sidecut coupling', () => {
     expect(back.specs.sidecutRadius).toBeCloseTo(8.2, 9);
   });
 
-  it('treats an almost straight edge as a 50 m radius', () => {
-    const { specs } = apply({ type: 'SET_SPEC', key: 'noseWidth', value: 0.2505 });
-    expect(specs.sidecutRadius).toBe(50);
-  });
-
   it('leaves the radius alone for unrelated specs', () => {
     const { specs } = apply({ type: 'SET_SPEC', key: 'thickness', value: 0.007 });
     expect(specs.sidecutRadius).toBe(initialState.specs.sidecutRadius);
