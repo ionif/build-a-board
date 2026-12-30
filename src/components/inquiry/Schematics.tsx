@@ -3,11 +3,11 @@ import styled from 'styled-components';
 import { mobile } from '../../styles/media';
 import type { SnowboardSpecs } from '../../types';
 import {
+  boardOutline,
   contactPointDistance,
   generateInsertHoles,
   getHalfWidth,
   getProfileHeight,
-  swallowtailNotchEdge,
 } from '../../utils/snowboardGeometry';
 
 // Drawing coordinates. Both views share the horizontal scale; the top view keeps true
@@ -22,21 +22,12 @@ const SIDE_GROUND_Y = 42;
 const SIDE_HEIGHT_SCALE = 480;
 const OUTLINE_STEPS = 120;
 
+/** OUTLINE_STEPS + 1 positions evenly spaced from `fromX` to `-fromX`. */
+const stations = (fromX: number) =>
+  Array.from({ length: OUTLINE_STEPS + 1 }, (_, i) => fromX - (i / OUTLINE_STEPS) * (2 * fromX));
+
 const MUTED_LINE = 'rgba(255, 255, 255, 0.2)';
 const TICK_LINE = 'rgba(255, 255, 255, 0.4)';
-
-/** Points evenly spaced along the board from `fromX` to `-fromX`. */
-function sweep(fromX: number, toPoint: (x: number) => [number, number]): string[] {
-  const points: string[] = [];
-  for (let i = 0; i <= OUTLINE_STEPS; i++) {
-    const x = fromX - (i / OUTLINE_STEPS) * (2 * fromX);
-    const [px, py] = toPoint(x);
-    points.push(`${px.toFixed(1)},${py.toFixed(1)}`);
-  }
-  return points;
-}
-
-const closedPath = (...runs: string[][]) => `M ${runs.map((run) => run.join(' L ')).join(' L ')} Z`;
 
 /** Live top and side blueprints of the board, shown in the inquiry form. Redrawn only when the specs change. */
 export const Schematics = memo(function Schematics({ specs }: { specs: SnowboardSpecs }) {
@@ -45,25 +36,18 @@ export const Schematics = memo(function Schematics({ specs }: { specs: Snowboard
   const scale = (SVG_WIDTH - 2 * PADDING_X) / length;
   const toPx = (x: number) => CENTER_X + x * scale;
 
-  // Top view outline: along one edge from nose to tail, round the swallowtail notch if
-  // there is one, then back along the other edge.
-  const upperEdge = sweep(halfLength, (x) => [toPx(x), TOP_CENTER_Y - getHalfWidth(x, specs) * scale]);
-  const lowerEdge = sweep(-halfLength, (x) => [toPx(x), TOP_CENTER_Y + getHalfWidth(x, specs) * scale]);
-  const runs = [upperEdge];
-  if (specs.tailShape === 'swallowtail') {
-    const notch = swallowtailNotchEdge(specs);
-    const toPoint = (p: { x: number; halfWidth: number }, sign: number) =>
-      `${toPx(p.x).toFixed(1)},${(TOP_CENTER_Y + sign * p.halfWidth * scale).toFixed(1)}`;
-    runs.push([...notch.map((p) => toPoint(p, -1)), ...[...notch].reverse().map((p) => toPoint(p, 1))]);
-  }
-  runs.push(lowerEdge);
-  const outlinePath = closedPath(...runs);
+  const point = (px: number, py: number) => `${px.toFixed(1)},${py.toFixed(1)}`;
+  const outlinePath = `M ${boardOutline(specs, OUTLINE_STEPS)
+    .map((p) => point(toPx(p.x), TOP_CENTER_Y - p.y * scale))
+    .join(' L ')} Z`;
 
   // Side view: the top surface from tail to nose, then the base back again.
   const sideY = (y: number) => SIDE_GROUND_Y - y * SIDE_HEIGHT_SCALE;
-  const topSurface = sweep(-halfLength, (x) => [toPx(x), sideY(getProfileHeight(x, specs) + thickness / 2)]);
-  const baseSurface = sweep(halfLength, (x) => [toPx(x), sideY(getProfileHeight(x, specs) - thickness / 2)]);
-  const profilePath = closedPath(topSurface, baseSurface);
+  const profilePoints = [
+    ...stations(-halfLength).map((x) => point(toPx(x), sideY(getProfileHeight(x, specs) + thickness / 2))),
+    ...stations(halfLength).map((x) => point(toPx(x), sideY(getProfileHeight(x, specs) - thickness / 2))),
+  ];
+  const profilePath = `M ${profilePoints.join(' L ')} Z`;
   const baseCenterY = sideY(getProfileHeight(0, specs) - thickness / 2);
 
   const contact = contactPointDistance(length);

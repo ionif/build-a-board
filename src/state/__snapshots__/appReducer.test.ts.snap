@@ -7,7 +7,7 @@ exports[`sidecut coupling > recalculates the sidecut radius when length or width
   "noseShape": "rounded",
   "noseWidth": 0.3,
   "profileType": "camber",
-  "sidecutRadius": 11.63424891891893,
+  "sidecutRadius": 11.64349891891893,
   "sidecutType": "radial",
   "stanceOffset": 0,
   "stanceWidth": 0.5334,

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { generateInsertHoles, generateSnowboardGeometry, getHalfWidth, getProfileHeight } from './snowboardGeometry';
+import {
+  contactPointDistance,
+  generateInsertHoles,
+  generateSnowboardGeometry,
+  getHalfWidth,
+  getProfileHeight,
+  sidecutRadiusFromWidths,
+} from './snowboardGeometry';
+import { DEFAULT_SPECS } from './specs';
 import type { SnowboardSpecs } from '../types';
 
 const base: SnowboardSpecs = {
@@ -78,5 +86,26 @@ describe('inserts', () => {
     const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
     expect(mid).toBeCloseTo(-0.02, 9);
     expect(new Set(holes.map((h) => h.id)).size).toBe(24);
+  });
+});
+
+describe('sidecut reaches the set widths', () => {
+  const contact = contactPointDistance(DEFAULT_SPECS.length);
+
+  it.each(['radial', 'progressive', 'linear'] as const)('%s: full nose and tail width at the contact points', (sidecutType) => {
+    const specs = { ...DEFAULT_SPECS, sidecutType, noseWidth: 0.31, tailWidth: 0.295 };
+    expect(getHalfWidth(contact, specs) * 2).toBeCloseTo(0.31, 12);
+    expect(getHalfWidth(-contact, specs) * 2).toBeCloseTo(0.295, 12);
+    expect(getHalfWidth(0, specs) * 2).toBeCloseTo(specs.waistWidth, 12);
+  });
+
+  it('radial: the edge is a circle with the sidecut radius the controls show', () => {
+    const specs = { ...DEFAULT_SPECS, sidecutRadius: sidecutRadiusFromWidths(DEFAULT_SPECS.length, DEFAULT_SPECS.waistWidth, DEFAULT_SPECS.noseWidth) };
+    const r = specs.sidecutRadius;
+    const centreY = specs.waistWidth / 2 + r; // centre of the circle, straight out from the waist
+    for (let i = 0; i <= 20; i++) {
+      const x = (i / 20) * contact;
+      expect(Math.hypot(x, centreY - getHalfWidth(x, specs))).toBeCloseTo(r, 9);
+    }
   });
 });

@@ -8,11 +8,12 @@ Made with [Claude](https://claude.ai).
 
 ## Features
 
-- **Procedural 3D board.** The geometry is generated live from the specs: length, waist / nose / tail width, core thickness, sidecut radius and type (radial, progressive, linear), tip shapes (rounded, blunt, pintail, swallowtail) and profile (camber, rocker, flat).
+- **Procedural 3D board.** The geometry is generated live from the specs: length, waist / nose / tail width, core thickness, sidecut radius and type (radial, progressive, linear), tip shapes (rounded, blunt, pintail, swallowtail) and profile (camber, rocker, flat). The outline hits the nose and tail widths exactly at the contact points, and a radial sidecut is a true arc of the radius shown.
 - **Binding inserts.** Stance width and setback move the insert pattern on the board.
 - **Your own graphics.** Upload a PSD, PNG or JPG for the top sheet and base. Photoshop files are flattened in the browser with [ag-psd](https://github.com/Agamnentzar/ag-psd); portrait artwork is rotated to fit automatically.
 - **Studio viewer.** Orbit the board in 3D or switch to flat top, base and side views.
-- **Spec sheet.** Riders can email their design to the shop (via [Web3Forms](https://web3forms.com)) or download a .zip with the spec sheet and their original artwork.
+- **Spec pack.** Riders can email their design to the shop (via [Web3Forms](https://web3forms.com)) or download it. Either way the .zip holds the spec sheet, the original artwork and `board-outline.dxf`.
+- **DXF outline.** A 1:1 drawing in millimetres for CNC routers, laser cutters and CAD: the board outline as one closed polyline (layer `OUTLINE`, nose towards +X, centred on the origin, within 0.01 mm of the true curve) and a 6 mm circle at each binding insert (layer `INSERTS`; set the real drill size in your CAM). It's AutoCAD R12 DXF, which nearly everything opens.
 
 ## Getting started
 
@@ -69,7 +70,8 @@ src/
     specs.ts                   defaults, slider ranges and units, sidecut coupling
     specHints.ts               plain-language hints shown under controls
     specFormatter.ts           spec sheet text
-    designPackage.ts           .zip of the spec sheet and artwork
+    designPackage.ts           .zip of the spec sheet, DXF and artwork
+    dxf.ts                     DXF export of the outline and inserts
     inquiry.ts                 form validation and sending through Web3Forms
     psdParser.ts               PSD / image loading and orientation
   styles/                      global styles and theme colours, shared buttons, spinner, breakpoint
@@ -85,7 +87,7 @@ Styles live next to the components that use them, as styled-components. Theme co
 npm test
 ```
 
-Unit tests cover the geometry, the spec coupling, the spec sheet text and email validation.
+Unit tests cover the geometry (including the sidecut hitting the set widths), the spec coupling, the DXF export, the spec sheet text and email validation.
 
 ## Contributing
 

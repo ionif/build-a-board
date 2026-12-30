@@ -4,7 +4,7 @@
  * Coordinates: x runs along the board (nose is +x, tail is -x), y is up, z is across.
  * The board is centered on x = 0. Everything is in meters.
  */
-import type { SidecutType, SnowboardSpecs, TipShape } from '../types';
+import type { SnowboardSpecs, TipShape } from '../types';
 
 /** Share of each half of the board covered by the sidecut; the rest is nose or tail. */
 const SIDECUT_SHARE = 0.81;
@@ -54,15 +54,20 @@ export function contactPointDistance(length: number): number {
 
 /** Sidecut radius implied by the waist and tip widths (circle through the edge at waist and contact point). */
 export function sidecutRadiusFromWidths(length: number, waistWidth: number, tipWidth: number): number {
-  const contact = contactPointDistance(length);
-  const depth = tipWidth - waistWidth;
-  return depth > 0.001 ? (contact * contact) / depth : STRAIGHT_EDGE_RADIUS;
+  const depth = (tipWidth - waistWidth) / 2;
+  return depth > 0.0005 ? arcRadius(contactPointDistance(length), depth) : STRAIGHT_EDGE_RADIUS;
 }
 
-/** Tip width implied by a sidecut radius, the inverse of `sidecutRadiusFromWidths`. */
+/** Inverse of sidecutRadiusFromWidths: the tip width a radial sidecut of `radius` gives. */
 export function tipWidthFromSidecutRadius(length: number, waistWidth: number, radius: number): number {
   const contact = contactPointDistance(length);
-  return (waistWidth / 2 + (contact * contact) / (2 * radius)) * 2;
+  const r = Math.max(radius, contact); // a circle smaller than half the edge can't span it
+  return waistWidth + 2 * (r - Math.sqrt(r * r - contact * contact));
+}
+
+/** Radius of the circle that dips `depth` below its ends over a half-chord of `halfChord`. */
+function arcRadius(halfChord: number, depth: number): number {
+  return (halfChord * halfChord + depth * depth) / (2 * depth);
 }
 
 // ---------------------------------------------------------------------------
@@ -106,33 +111,40 @@ function tipWidthFactor(t: number, shape: TipShape): number {
   }
 }
 
-/** How far `span` of the waist-to-tip widening has happened at t (0 at the waist, 1 at the tip). */
-const SIDECUT_CURVES: Record<SidecutType, (span: number, t: number) => number> = {
-  linear: (span, t) => span * t,
-  radial: (span, t) => span * t * t,
-  progressive: (span, t) => span * t * t * t,
-};
-
-/** Half width of the sidecut section at x, before nose and tail shaping. */
+/**
+ * Half-width along the sidecut, from the waist (x = 0) to a contact point (|x| = contact),
+ * where it reaches exactly half the nose or tail width.
+ *
+ * - radial: a circular arc (its radius is what the sidecut radius control shows)
+ * - progressive: stays narrow longer, then opens up towards the tips
+ * - linear: a straight taper
+ */
 function sidecutHalfWidth(x: number, specs: SnowboardSpecs): number {
-  const t = Math.abs(x) / (specs.length / 2);
+  const contact = contactPointDistance(specs.length);
   const waistHalf = specs.waistWidth / 2;
-  const tipHalf = (x >= 0 ? specs.noseWidth : specs.tailWidth) / 2;
-  const widen = SIDECUT_CURVES[specs.sidecutType || 'radial'];
-  return waistHalf + widen(tipHalf - waistHalf, t);
+  const depth = (x >= 0 ? specs.noseWidth : specs.tailWidth) / 2 - waistHalf;
+  const t = Math.min(1, Math.abs(x) / contact);
+
+  // A tip no wider than the waist has no curve to speak of: taper straight.
+  if (depth <= 0 || specs.sidecutType === 'linear') return waistHalf + depth * t;
+  if (specs.sidecutType === 'progressive') return waistHalf + depth * t * t * t;
+
+  const radius = arcRadius(contact, depth);
+  const along = t * contact;
+  return waistHalf + radius - Math.sqrt(radius * radius - along * along);
 }
 
 /** Half the board's width at position x along its length. */
 export function getHalfWidth(x: number, specs: SnowboardSpecs): number {
-  const { halfLength, contact, noseStart, tailStart } = tipBoundaries(specs);
+  const { halfLength, noseStart, tailStart } = tipBoundaries(specs);
 
   if (x > noseStart) {
     const t = noseProgress(x, halfLength, noseStart);
-    return sidecutHalfWidth(contact, specs) * tipWidthFactor(t, specs.noseShape);
+    return (specs.noseWidth / 2) * tipWidthFactor(t, specs.noseShape);
   }
   if (x < tailStart) {
     const t = tailProgress(x, halfLength, tailStart);
-    return sidecutHalfWidth(-contact, specs) * tipWidthFactor(t, specs.tailShape);
+    return (specs.tailWidth / 2) * tipWidthFactor(t, specs.tailShape);
   }
   return sidecutHalfWidth(x - specs.stanceOffset, specs);
 }
@@ -218,6 +230,50 @@ export function swallowtailNotchEdge(specs: SnowboardSpecs, steps = NOTCH_OUTLIN
     points.push({ x, halfWidth: notchHalfWidth(x, specs, halfLength, tailStart) });
   }
   return points;
+}
+
+/**
+ * The board seen from above as one closed loop, in meters: x runs along the board
+ * (nose at +x), y across it. Goes nose to tail along one edge, round the swallowtail
+ * notch if there is one, then back along the other edge. The loop is not explicitly
+ * closed, and the tips can repeat a point.
+ *
+ * Each edge gets `steps` evenly spaced points. With a `tolerance` (meters), extra points
+ * are added wherever a straight segment would stray further than that from the curve,
+ * which matters near rounded tips, where the edge turns vertical.
+ */
+export function boardOutline(specs: SnowboardSpecs, steps: number, tolerance?: number): { x: number; y: number }[] {
+  const halfLength = specs.length / 2;
+  const edge = (fromX: number) => {
+    const xs: number[] = [];
+    for (let i = 0; i <= steps; i++) xs.push(fromX - (i / steps) * (2 * fromX));
+    return tolerance ? refine(xs, (x) => getHalfWidth(x, specs), tolerance) : xs;
+  };
+
+  const points = edge(halfLength).map((x) => ({ x, y: getHalfWidth(x, specs) }));
+  if (specs.tailShape === 'swallowtail') {
+    const notch = swallowtailNotchEdge(specs, tolerance ? 200 : NOTCH_OUTLINE_STEPS);
+    for (const p of notch) points.push({ x: p.x, y: p.halfWidth });
+    for (const p of [...notch].reverse()) points.push({ x: p.x, y: -p.halfWidth });
+  }
+  for (const x of edge(-halfLength)) points.push({ x, y: -getHalfWidth(x, specs) });
+  return points;
+}
+
+/** Bisects intervals of `xs` until f's midpoint is within `tolerance` of the straight chord. */
+function refine(xs: number[], f: (x: number) => number, tolerance: number): number[] {
+  const out = [xs[0]];
+  const split = (a: number, b: number, depth: number) => {
+    const mid = (a + b) / 2;
+    if (depth < 40 && Math.abs(f(mid) - (f(a) + f(b)) / 2) > tolerance) {
+      split(a, mid, depth + 1);
+      split(mid, b, depth + 1);
+    } else {
+      out.push(b);
+    }
+  };
+  for (let i = 1; i < xs.length; i++) split(xs[i - 1], xs[i], 0);
+  return out;
 }
 
 // ---------------------------------------------------------------------------

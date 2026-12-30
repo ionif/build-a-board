@@ -55,7 +55,7 @@ Bottom Sheet Graphic: ${graphic(bottom, 'Using default charcoal')}
 
 =====================================================
 The customer has attached their custom design package ZIP. 
-Please unzip it to retrieve their high-resolution graphic source files (PSD/PNG) and physical specification sheet!
+Please unzip it to retrieve their high-resolution graphic source files (PSD/PNG), the 1:1 DXF outline and physical specification sheet!
 =====================================================`;
 }
 

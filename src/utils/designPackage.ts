@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import type { SnowboardSpecs } from '../types';
+import { generateOutlineDxf } from './dxf';
 
 interface DesignPackageInput {
   specs: SnowboardSpecs;
@@ -14,10 +15,11 @@ export function designFileName(specs: SnowboardSpecs, extension: 'zip' | 'txt' =
   return `snowboard-design-${(specs.length * 100).toFixed(0)}cm.${extension}`;
 }
 
-/** Zips the spec sheet with the original artwork files. */
+/** Zips the spec sheet, a DXF of the outline and the original artwork files. */
 export async function buildDesignPackage({ specs, specSheet, topGraphicFile, bottomGraphicFile }: DesignPackageInput): Promise<File> {
   const zip = new JSZip();
   zip.file('specs.txt', specSheet);
+  zip.file('board-outline.dxf', generateOutlineDxf(specs));
   if (topGraphicFile) zip.file(`top-graphic-${topGraphicFile.name}`, topGraphicFile);
   if (bottomGraphicFile) zip.file(`base-graphic-${bottomGraphicFile.name}`, bottomGraphicFile);
 

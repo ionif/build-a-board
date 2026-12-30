@@ -5,22 +5,32 @@ import type { AppAction } from './types';
 const apply = (...actions: AppAction[]) => actions.reduce(appReducer, initialState);
 
 describe('sidecut coupling', () => {
+  // A radial sidecut is a circle through the edge at the waist and at both contact points
+  // (0.405 x length from the centre), dipping half the tip-waist difference below them.
   it('recalculates the sidecut radius when length or widths change', () => {
     const { specs } = apply(
       { type: 'SET_SPEC', key: 'length', value: 1.62 },
       { type: 'SET_SPEC', key: 'waistWidth', value: 0.263 },
     );
     const contact = 0.405 * 1.62;
-    expect(specs.sidecutRadius).toBeCloseTo((contact * contact) / (0.3 - 0.263), 9);
+    const depth = (0.3 - 0.263) / 2;
+    expect(specs.sidecutRadius).toBeCloseTo((contact * contact + depth * depth) / (2 * depth), 9);
     expect(specs).toMatchSnapshot();
   });
 
   it('recalculates nose and tail width when the sidecut radius changes', () => {
     const { specs } = apply({ type: 'SET_SPEC', key: 'sidecutRadius', value: 9 });
     const contact = 0.405 * initialState.specs.length;
-    const expected = initialState.specs.waistWidth + (contact * contact) / 9;
-    expect(specs.noseWidth).toBeCloseTo(expected, 12);
-    expect(specs.tailWidth).toBeCloseTo(expected, 12);
+    // The edge point at the contact point lies on the 9 m circle centred above the waist.
+    const depth = (specs.noseWidth - specs.waistWidth) / 2;
+    expect(contact ** 2 + (9 - depth) ** 2).toBeCloseTo(81, 9);
+    expect(specs.tailWidth).toBe(specs.noseWidth);
+  });
+
+  it('round-trips between radius and widths', () => {
+    const viaRadius = apply({ type: 'SET_SPEC', key: 'sidecutRadius', value: 8.2 });
+    const back = appReducer(viaRadius, { type: 'SET_SPEC', key: 'noseWidth', value: viaRadius.specs.noseWidth });
+    expect(back.specs.sidecutRadius).toBeCloseTo(8.2, 9);
   });
 
   it('treats an almost straight edge as a 50 m radius', () => {
