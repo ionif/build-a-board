@@ -18,6 +18,7 @@ export const initialState: AppState = {
   isSending: false,
   sendStatus: 'idle',
   sendError: '',
+  packAttached: true,
 };
 
 function updateSlot(state: AppState, side: keyof AppState['graphics'], changes: Partial<GraphicSlot>): AppState {
@@ -54,7 +55,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'SEND_STARTED':
       return { ...state, isSending: true };
     case 'SEND_SUCCEEDED':
-      return { ...state, isSending: false, sendStatus: 'success', inquiry: { name: '', email: '', message: '' } };
+      return { ...state, isSending: false, sendStatus: 'success', packAttached: action.packAttached, inquiry: { name: '', email: '', message: '' } };
     case 'SEND_FAILED':
       return { ...state, isSending: false, sendStatus: 'error', sendError: action.error };
   }

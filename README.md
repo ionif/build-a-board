@@ -1,6 +1,6 @@
 # Build a Board
 
-![Build a Board with a graphic uploaded to the top sheet, next to the sidebar of shape and graphic controls](docs/screenshot.jpg)
+![Build a Board with graphics uploaded to the top sheet and base, next to the sidebar of shape and graphic controls](docs/screenshot.jpg)
 
 A browser-based 3D custom snowboard designer, built with React, Three.js (React Three Fiber), TypeScript and styled-components. Riders shape a board with sliders, drop their own artwork on it, and send the finished spec sheet to a shop by email.
 
@@ -33,6 +33,8 @@ Inquiries are sent with Web3Forms, which needs a free access key:
 1. Get a key at [web3forms.com](https://web3forms.com). Submissions go to the email address you sign up with.
 2. Copy `.env.example` to `.env.local` and set `VITE_WEB3FORMS_ACCESS_KEY`.
 3. When deploying, add the same variable in your host's environment settings.
+
+Attaching the spec pack to the email needs a paid Web3Forms plan (up to 5 MB). If the pack is too big or can't be attached, the specs are still sent, the email tells the shop to ask for the files, and the rider is told to download their pack.
 
 Without a key, everything else works and riders can still download their spec pack.
 
@@ -87,7 +89,7 @@ Styles live next to the components that use them, as styled-components. Theme co
 npm test
 ```
 
-Unit tests cover the geometry (including the sidecut hitting the set widths), the spec coupling, the DXF export, the spec sheet text and email validation.
+Unit tests cover the geometry (including the sidecut hitting the set widths and graphics not being mirrored), the spec coupling, the DXF export, the spec sheet text, and validating and sending inquiries.
 
 ## Contributing
 

@@ -75,7 +75,7 @@ describe('inquiry', () => {
     let state = appReducer(initialState, { type: 'SET_INQUIRY_FIELD', field: 'name', value: 'Sam' });
     state = appReducer(state, { type: 'SEND_STARTED' });
     expect(state.isSending).toBe(true);
-    state = appReducer(state, { type: 'SEND_SUCCEEDED' });
+    state = appReducer(state, { type: 'SEND_SUCCEEDED', packAttached: false });
     expect(state.isSending).toBe(false);
     expect(state.sendStatus).toBe('success');
     expect(state.inquiry.name).toBe('');

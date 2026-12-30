@@ -32,6 +32,26 @@ function useBufferGeometry({ positions, uvs, indices }: GeometryBufferData) {
   return geometry;
 }
 
+interface SheetMaterialProps {
+  texture: GraphicTexture | null;
+  plainColor: string;
+  plainRoughness: number;
+}
+
+/** Top sheet or base. Plain ones are glossy; printed ones get a satin finish, so glare doesn't hide the art. */
+function SheetMaterial({ texture, plainColor, plainRoughness }: SheetMaterialProps) {
+  return (
+    <meshPhysicalMaterial
+      key={texture?.uuid ?? 'plain'}
+      map={texture}
+      color={texture ? '#ffffff' : plainColor}
+      roughness={texture ? 0.5 : plainRoughness}
+      specularIntensity={texture ? 0.2 : 1}
+      side={THREE.DoubleSide}
+    />
+  );
+}
+
 export const SnowboardModel = memo(function SnowboardModel({ geometry, insertHoles, topTexture, bottomTexture, side, onMount }: SnowboardModelProps) {
   const groupRef = useRef<THREE.Group>(null);
   const topGeometry = useBufferGeometry(geometry.top);
@@ -56,25 +76,11 @@ export const SnowboardModel = memo(function SnowboardModel({ geometry, insertHol
   return (
     <group ref={groupRef}>
       <mesh geometry={topGeometry} castShadow receiveShadow>
-        <meshStandardMaterial
-          key={topTexture?.uuid ?? 'plain'}
-          map={topTexture}
-          color={topTexture ? '#ffffff' : '#e0e0e0'}
-          roughness={0.25}
-          metalness={0.05}
-          side={THREE.DoubleSide}
-        />
+        <SheetMaterial texture={topTexture} plainColor="#e0e0e0" plainRoughness={0.25} />
       </mesh>
 
       <mesh geometry={bottomGeometry} castShadow receiveShadow>
-        <meshStandardMaterial
-          key={bottomTexture?.uuid ?? 'plain'}
-          map={bottomTexture}
-          color={bottomTexture ? '#ffffff' : '#151515'}
-          roughness={0.15}
-          metalness={0.1}
-          side={THREE.DoubleSide}
-        />
+        <SheetMaterial texture={bottomTexture} plainColor="#151515" plainRoughness={0.15} />
       </mesh>
 
       <mesh geometry={sidewallGeometry} castShadow>

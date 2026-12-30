@@ -17,6 +17,7 @@ interface InquiryModalProps {
   isSending: boolean;
   sendStatus: 'idle' | 'success' | 'error';
   sendError: string;
+  packAttached: boolean;
   onClose: () => void;
   onFieldChange: (field: keyof InquiryForm, value: string) => void;
   onSend: () => void;
@@ -51,6 +52,7 @@ export function InquiryModal({
   isSending,
   sendStatus,
   sendError,
+  packAttached,
   onClose,
   onFieldChange,
   onSend,
@@ -135,6 +137,7 @@ export function InquiryModal({
             {sendStatus === 'success' && (
               <Status role="status" $tone="success">
                 🎉 Success! Your custom design specifications have been successfully sent to the snowboard shop. We will contact you soon regarding high-resolution file submission.
+                {!packAttached && ' Your files could not go with the email, so please download your design pack below and keep it handy for the shop.'}
               </Status>
             )}
 

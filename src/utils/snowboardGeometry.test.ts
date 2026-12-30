@@ -113,3 +113,25 @@ describe('sidecut reaches the set widths', () => {
 it('treats an almost straight edge as a 50 m radius', () => {
   expect(sidecutRadiusFromWidths(1.55, 0.25, 0.2505)).toBe(50);
 });
+
+it.each([
+  ['top', 1],
+  ['bottom', -1],
+] as const)('shows the %s graphic the right way round from outside the board', (side, outward) => {
+  const { positions, uvs, indices } = generateSnowboardGeometry(DEFAULT_SPECS, true)[side];
+  const x = (i: number) => positions[i * 3];
+  const z = (i: number) => positions[i * 3 + 2];
+  const u = (i: number) => uvs[i * 2];
+  const v = (i: number) => uvs[i * 2 + 1];
+  // Compare every triangle on screen with its piece of the graphic: opposite areas would mean mirrored.
+  // Seen from above, z points down the screen; seen from below, it points up.
+  let mirrored = 0;
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = indices.slice(i, i + 3);
+    const screenArea = -outward * ((x(b) - x(a)) * (z(c) - z(a)) - (x(c) - x(a)) * (z(b) - z(a)));
+    const graphicArea = (u(b) - u(a)) * (v(c) - v(a)) - (u(c) - u(a)) * (v(b) - v(a));
+    if (screenArea * graphicArea < -1e-12) mirrored++;
+  }
+  expect(mirrored).toBe(0);
+  expect(u(indices[indices.length - 1])).toBeGreaterThan(0.9); // right edge of the graphic at the nose (+x)
+});

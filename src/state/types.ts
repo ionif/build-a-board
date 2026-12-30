@@ -26,6 +26,8 @@ export interface AppState {
   isSending: boolean;
   sendStatus: 'idle' | 'success' | 'error';
   sendError: string;
+  /** Whether the design pack went with the last sent inquiry. */
+  packAttached: boolean;
 }
 
 /** One `SET_SPEC` action per spec key, so `value` is typed to match `key`. */
@@ -44,5 +46,5 @@ export type AppAction =
   | { type: 'SET_INQUIRY_OPEN'; open: boolean }
   | { type: 'SET_INQUIRY_FIELD'; field: keyof InquiryForm; value: string }
   | { type: 'SEND_STARTED' }
-  | { type: 'SEND_SUCCEEDED' }
+  | { type: 'SEND_SUCCEEDED'; packAttached: boolean }
   | { type: 'SEND_FAILED'; error: string };

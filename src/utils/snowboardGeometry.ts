@@ -321,7 +321,10 @@ function buildSheet(specs: SnowboardSpecs, side: 'top' | 'bottom', flatten: bool
         z = v * 2 * halfWidth;
       }
       positions.push(x, y, z);
-      uvs.push(side === 'top' ? u : 1 - u, z / maxWidth + 0.5);
+      // The right edge of the graphic goes to the nose on both sides. Its top edge goes to
+      // opposite rails, because the base is seen from below; otherwise lettering reads backwards.
+      const acrossBoard = z / maxWidth;
+      uvs.push(u, side === 'top' ? 0.5 - acrossBoard : 0.5 + acrossBoard);
     }
   }
 

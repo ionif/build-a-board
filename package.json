@@ -43,5 +43,10 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/ionif/build-a-board.git"
+  },
+  "overrides": {
+    "styled-components": {
+      "postcss": "^8.5.23"
+    }
   }
 }

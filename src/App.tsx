@@ -56,8 +56,8 @@ export default function App() {
     }
     dispatch({ type: 'SEND_STARTED' });
     try {
-      await sendInquiry({ form: inquiry, specs, ...artwork });
-      dispatch({ type: 'SEND_SUCCEEDED' });
+      const { packAttached } = await sendInquiry({ form: inquiry, specs, ...artwork });
+      dispatch({ type: 'SEND_SUCCEEDED', packAttached });
     } catch (err) {
       console.error(err);
       dispatch({
@@ -111,6 +111,7 @@ export default function App() {
           sendError={state.sendError}
           onClose={() => dispatch({ type: 'SET_INQUIRY_OPEN', open: false })}
           onFieldChange={(field, value) => dispatch({ type: 'SET_INQUIRY_FIELD', field, value })}
+          packAttached={state.packAttached}
           onSend={send}
           onDownload={download}
         />

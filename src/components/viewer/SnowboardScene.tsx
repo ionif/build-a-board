@@ -1,5 +1,7 @@
 import { Suspense, useCallback, useMemo, useState } from 'react';
+import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
+import type { RootState } from '@react-three/fiber';
 import styled from 'styled-components';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import { Spinner } from '../../styles/Spinner';
@@ -22,21 +24,27 @@ const BOARD_LIFT = 0.05;
 const CAMERA = { position: [0, 0.8, 1.8] as [number, number, number], fov: 45 };
 const GL_OPTIONS = { antialias: true, preserveDrawingBuffer: true };
 
+// Neutral tone mapping and fairly low light keep uploaded artwork close to its real colors;
+// the default filmic curve washes bright colors out.
+const applyNeutralToneMapping = ({ gl }: RootState) => {
+  gl.toneMapping = THREE.NeutralToneMapping;
+};
+
 const LIGHTS = (
   <>
     <color attach="background" args={['#1a1c1e']} />
-    <ambientLight intensity={0.5} />
+    <ambientLight intensity={0.2} />
     {/* Key light: casts the shadows and main highlights. */}
     <directionalLight
       castShadow
       position={[2.5, 4, 3]}
-      intensity={1.2}
+      intensity={0.9}
       shadow-mapSize-width={2048}
       shadow-mapSize-height={2048}
       shadow-bias={-0.0001}
     />
     {/* Back light for the silhouette, and a weak fill from below. */}
-    <directionalLight position={[-2.5, 3, -2.5]} intensity={0.6} />
+    <directionalLight position={[-2.5, 3, -2.5]} intensity={0.35} />
     <directionalLight position={[0, -2, 2]} intensity={0.2} />
   </>
 );
@@ -44,7 +52,7 @@ const LIGHTS = (
 const STUDIO_REFLECTIONS = (
   <OptionalBoundary>
     <Suspense fallback={null}>
-      <Environment preset="studio" blur={0.8} />
+      <Environment preset="studio" blur={0.8} environmentIntensity={0.45} />
     </Suspense>
   </OptionalBoundary>
 );
@@ -94,10 +102,10 @@ export function SnowboardScene({ specs, topGraphic, bottomGraphic, viewSide, ori
           <span>Assembling 3D Snowboard...</span>
         </LoadingOverlay>
       )}
-      <Canvas shadows camera={CAMERA} gl={GL_OPTIONS}>
+      <Canvas shadows camera={CAMERA} gl={GL_OPTIONS} onCreated={applyNeutralToneMapping}>
         {LIGHTS}
 
-        <CameraRig orientation={orientation} />
+        <CameraRig orientation={orientation} boardLength={specs.length} />
 
         {STUDIO_REFLECTIONS}
 
